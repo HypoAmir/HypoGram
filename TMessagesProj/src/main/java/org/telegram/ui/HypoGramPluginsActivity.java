@@ -4,6 +4,8 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.app.AlertDialog;
 import android.content.Context;
+import android.database.Cursor;
+import android.provider.OpenableColumns;
 import android.content.Intent;
 import android.net.Uri;
 import android.graphics.drawable.GradientDrawable;
@@ -514,7 +516,8 @@ public class HypoGramPluginsActivity extends BaseFragment {
     private void openArchivePicker() {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType("application/zip");
+        intent.setType("*/*");
+        intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/zip", "application/x-python", "text/x-python", "text/plain"});
         startActivityForResult(intent, REQUEST_PLUGIN_ARCHIVE);
     }
 
@@ -529,10 +532,23 @@ public class HypoGramPluginsActivity extends BaseFragment {
         if (uri == null || context == null) {
             return;
         }
+        String displayName = uri.getLastPathSegment() == null ? "" : uri.getLastPathSegment();
+        try (Cursor cursor = context.getContentResolver().query(uri, null, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                int nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (nameIndex >= 0) {
+                    displayName = cursor.getString(nameIndex);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        final boolean isPythonFile = displayName.toLowerCase(java.util.Locale.US).endsWith(".py");
         new Thread(() -> {
             String resultMessage;
             try (InputStream input = context.getContentResolver().openInputStream(uri)) {
-                HypoGramPluginManager.PluginInfo installed = HypoGramPluginManager.install(context, input);
+                HypoGramPluginManager.PluginInfo installed = isPythonFile
+                        ? HypoGramPluginManager.installLegacyPythonFile(context, input)
+                        : HypoGramPluginManager.install(context, input);
                 resultMessage = "Installed " + installed.name + ". It remains disabled until you enable it.";
             } catch (Exception e) {
                 resultMessage = "Plugin installation failed: " + e.getMessage();
