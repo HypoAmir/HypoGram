@@ -1,0 +1,35 @@
+name: HypoGram Plugin SDK Tests
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - hpgram/development
+    paths:
+      - 'TMessagesProj/src/main/python/**'
+      - 'tests/python/**'
+      - '.github/workflows/plugin-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test embedded plugin runtime
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout HypoGram (without native submodules)
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+          fetch-depth: 1
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Compile SDK and run plugin tests
+        run: |
+          python -m py_compile TMessagesProj/src/main/python/hypogram_runtime/__init__.py TMessagesProj/src/main/python/hypogram_sdk/__init__.py TMessagesProj/src/main/python/base_plugin.py
+          python -m unittest discover -s tests/python -v
