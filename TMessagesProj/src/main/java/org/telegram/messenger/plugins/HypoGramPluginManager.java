@@ -307,7 +307,7 @@ public final class HypoGramPluginManager {
             throw new IOException("Incompatible HypoGram plugin API: " + apiVersion);
         }
         if (entrypoint.isEmpty() || entrypoint.startsWith("/") || entrypoint.contains("\\")
-                || entrypoint.contains(":") || entrypoint.contains("..")
+                || entrypoint.contains(":") || entrypoint.contains("/") || entrypoint.contains("..")
                 || !entrypoint.endsWith(".py")) {
             throw new IOException("Unsafe plugin entry point");
         }
