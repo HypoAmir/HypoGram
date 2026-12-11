@@ -119,7 +119,7 @@ public class HypoGramThemesActivity extends BaseFragment {
                     LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 0, 0, 10));
             card.setOnClickListener(v -> {
                 if (HypoGramThemeManager.setSelectedTheme(context, option.id)) {
-                    NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.didSetNewTheme);
+                    NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.didSetNewTheme, false, true, true);
                     NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.needCheckSystemBarColors);
                     rebuildThemeCards(context);
                 }
