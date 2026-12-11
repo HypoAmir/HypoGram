@@ -87,7 +87,7 @@ public final class HypoGramPluginRepositoryManager {
         byte[] digest = MessageDigest.getInstance("SHA-256").digest(
                 android.util.Base64.decode(encoded, android.util.Base64.DEFAULT));
         String hex = toHex(digest);
-        return hex.substring(0, 32).replaceAll("(..)", "$1:").replaceAll(":$", "");
+        return hex.replaceAll("(..)", "$1:").replaceAll(":$", "");
     }
 
     public static boolean hasTrustedPublisherKey(Context context, String repositoryUrl) {
@@ -103,8 +103,13 @@ public final class HypoGramPluginRepositoryManager {
         if (bytes.length < 128 || bytes.length > 2048) {
             throw new IllegalArgumentException("Invalid publisher public key size");
         }
-        return java.security.KeyFactory.getInstance("RSA")
+        java.security.PublicKey key = java.security.KeyFactory.getInstance("RSA")
                 .generatePublic(new java.security.spec.X509EncodedKeySpec(bytes));
+        if (!(key instanceof java.security.interfaces.RSAPublicKey)
+                || ((java.security.interfaces.RSAPublicKey) key).getModulus().bitLength() < 2048) {
+            throw new IllegalArgumentException("Publisher RSA key must be at least 2048 bits");
+        }
+        return key;
     }
 
     public static void removeRepository(Context context, String url) {
@@ -213,6 +218,9 @@ public final class HypoGramPluginRepositoryManager {
             signatureBytes = android.util.Base64.decode(candidate.signature, android.util.Base64.DEFAULT);
         } catch (IllegalArgumentException error) {
             throw new SecurityException("Invalid publisher signature encoding");
+        }
+        if (signatureBytes.length < 256 || signatureBytes.length > 1024) {
+            throw new SecurityException("Invalid RSA signature length");
         }
         java.security.Signature verifier = java.security.Signature.getInstance("SHA256withRSA");
         verifier.initVerify(key);
