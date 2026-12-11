@@ -84,7 +84,7 @@ jobs:
           } > local.properties
 
       - name: Build debug APK
-        run: ./gradlew --no-daemon --stacktrace :TMessagesProj_App:assembleAfatDebug
+        run: ./gradlew --no-daemon --stacktrace -PhypogramSkipGoogleServices=true :TMessagesProj_App:assembleAfatDebug
 
       - name: Upload debug APK
         if: success()
