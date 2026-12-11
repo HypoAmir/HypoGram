@@ -1,0 +1,310 @@
+package org.telegram.ui;
+
+import static org.telegram.messenger.AndroidUtilities.dp;
+
+import android.app.AlertDialog;
+import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import android.graphics.drawable.GradientDrawable;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.Switch;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.R;
+import org.telegram.messenger.plugins.HypoGramPluginManager;
+import org.telegram.messenger.plugins.HypoGramPythonRuntime;
+import org.telegram.ui.ActionBar.ActionBar;
+import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Components.LayoutHelper;
+
+import java.io.InputStream;
+import java.util.List;
+
+public class HypoGramPluginsActivity extends BaseFragment {
+
+    private static final int REQUEST_PLUGIN_ARCHIVE = 7104;
+    private LinearLayout content;
+    private boolean busy;
+
+    @Override
+    protected boolean useSimpleActionBar() {
+        return true;
+    }
+
+    @Override
+    public View createView(Context context) {
+        simpleActionBar.setBackButtonImage(R.drawable.ic_ab_back);
+        simpleActionBar.setTitle("HypoGram plugins");
+        simpleActionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
+            @Override
+            public void onItemClick(int id) {
+                if (id == -1) {
+                    finishFragment();
+                }
+            }
+        });
+
+        ScrollView scroll = new ScrollView(context);
+        scroll.setFillViewport(true);
+        scroll.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
+        content = new LinearLayout(context);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(16), dp(18), dp(16), dp(28));
+        scroll.addView(content, new ScrollView.LayoutParams(
+                ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
+        rebuild(context);
+        fragmentView = scroll;
+        return fragmentView;
+    }
+
+    private void rebuild(Context context) {
+        if (content == null) {
+            return;
+        }
+        content.removeAllViews();
+
+        TextView warning = new TextView(context);
+        warning.setText("Plugins are third-party executable code. They run inside HypoGram and are not sandboxed. Install only packages from sources you trust. Imported packages are unsigned and unverified.");
+        warning.setTextSize(13);
+        warning.setLineSpacing(dp(3), 1f);
+        warning.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2));
+        content.addView(warning, LayoutHelper.createLinear(
+                LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 0, 0, 16));
+
+        TextView importButton = makeButton(context, "＋  Install plugin from ZIP");
+        importButton.setOnClickListener(v -> openArchivePicker());
+        content.addView(importButton, LayoutHelper.createLinear(
+                LayoutHelper.MATCH_PARENT, dp(52), 0, 0, 0, 0, 0, 16));
+
+        TextView section = new TextView(context);
+        section.setText("INSTALLED PLUGINS");
+        section.setTextSize(12);
+        section.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+        section.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2));
+        content.addView(section, LayoutHelper.createLinear(
+                LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 0, 0, 10));
+
+        List<HypoGramPluginManager.PluginInfo> plugins = HypoGramPluginManager.getInstalled(context);
+        if (plugins.isEmpty()) {
+            TextView empty = new TextView(context);
+            empty.setText("No plugins installed yet. Import a HypoGram plugin ZIP to get started.");
+            empty.setTextSize(14);
+            empty.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2));
+            empty.setPadding(dp(16), dp(20), dp(16), dp(20));
+            content.addView(empty, LayoutHelper.createLinear(
+                    LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        }
+        for (HypoGramPluginManager.PluginInfo plugin : plugins) {
+            addPluginCard(context, plugin);
+        }
+
+        TextView footer = new TextView(context);
+        footer.setText("Plugin API 1 · Python 3.11 · Chaquopy 17.2");
+        footer.setTextSize(11);
+        footer.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2));
+        content.addView(footer, LayoutHelper.createLinear(
+                LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 20, 0, 0));
+    }
+
+    private void addPluginCard(Context context, HypoGramPluginManager.PluginInfo plugin) {
+        LinearLayout card = new LinearLayout(context);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(15), dp(13), dp(15), dp(13));
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+        background.setCornerRadius(dp(16));
+        background.setStroke(dp(1), Theme.getColor(Theme.key_divider));
+        card.setBackground(background);
+        content.addView(card, LayoutHelper.createLinear(
+                LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 0, 0, 10));
+
+        LinearLayout top = new LinearLayout(context);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        card.addView(top, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        LinearLayout labels = new LinearLayout(context);
+        labels.setOrientation(LinearLayout.VERTICAL);
+        top.addView(labels, new LinearLayout.LayoutParams(0, LayoutHelper.WRAP_CONTENT, 1f));
+
+        TextView name = new TextView(context);
+        name.setText(plugin.name);
+        name.setTextSize(16);
+        name.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+        name.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+        labels.addView(name);
+
+        TextView version = new TextView(context);
+        version.setText("v" + plugin.version + " · " + plugin.id);
+        version.setTextSize(12);
+        version.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2));
+        labels.addView(version);
+
+        Switch enabled = new Switch(context);
+        enabled.setText("Enabled");
+        enabled.setTextSize(12);
+        enabled.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+        enabled.setChecked(plugin.isEnabled(context));
+        top.addView(enabled, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 12, 0, 0, 0));
+        enabled.setOnCheckedChangeListener((button, checked) -> {
+            if (busy) {
+                return;
+            }
+            busy = true;
+            enabled.setEnabled(false);
+            new Thread(() -> {
+                Exception failure = null;
+                try {
+                    if (checked) {
+                        HypoGramPythonRuntime.loadPlugin(context, plugin);
+                    } else {
+                        HypoGramPythonRuntime.unloadPlugin(context, plugin.id);
+                    }
+                    HypoGramPluginManager.setEnabled(context, plugin.id, checked);
+                } catch (Exception e) {
+                    failure = e;
+                }
+                Exception result = failure;
+                AndroidUtilities.runOnUIThread(() -> {
+                    busy = false;
+                    if (result != null) {
+                        enabled.setOnCheckedChangeListener(null);
+                        enabled.setChecked(!checked);
+                        enabled.setOnCheckedChangeListener((buttonView, value) -> togglePlugin(context, plugin, enabled, value));
+                        Toast.makeText(context, "Plugin action failed: " + result.getMessage(), Toast.LENGTH_LONG).show();
+                    } else {
+                        Toast.makeText(context, checked ? "Plugin enabled" : "Plugin disabled", Toast.LENGTH_SHORT).show();
+                        rebuild(context);
+                    }
+                });
+            }, "HypoGramPluginLifecycle").start();
+        });
+
+        if (!plugin.permissions.isEmpty()) {
+            TextView permissions = new TextView(context);
+            permissions.setText("Declared permissions: " + android.text.TextUtils.join(", ", plugin.permissions));
+            permissions.setTextSize(12);
+            permissions.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2));
+            card.addView(permissions, LayoutHelper.createLinear(
+                    LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 10, 0, 0));
+        }
+
+        TextView remove = makeButton(context, "Remove plugin");
+        remove.setTextColor(0xffd84a4a);
+        card.addView(remove, LayoutHelper.createLinear(
+                LayoutHelper.WRAP_CONTENT, dp(40), 0, 10, 0, 0));
+        remove.setOnClickListener(v -> new AlertDialog.Builder(context)
+                .setTitle("Remove " + plugin.name + "?")
+                .setMessage("The plugin files and its enabled state will be deleted.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Remove", (dialog, which) -> {
+                    try {
+                        if (plugin.isEnabled(context)) {
+                            HypoGramPythonRuntime.unloadPlugin(context, plugin.id);
+                        }
+                        if (HypoGramPluginManager.remove(context, plugin.id)) {
+                            rebuild(context);
+                        } else {
+                            Toast.makeText(context, "Could not remove plugin files", Toast.LENGTH_LONG).show();
+                        }
+                    } catch (Exception e) {
+                        Toast.makeText(context, "Could not unload plugin: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    }
+                }).show());
+    }
+
+    private void togglePlugin(Context context, HypoGramPluginManager.PluginInfo plugin, Switch control, boolean enabled) {
+        // Rebuild the listener through the same guarded lifecycle path after a failed toggle.
+        control.setOnCheckedChangeListener((button, checked) -> {
+            if (busy) {
+                return;
+            }
+            busy = true;
+            control.setEnabled(false);
+            new Thread(() -> {
+                Exception failure = null;
+                try {
+                    if (checked) {
+                        HypoGramPythonRuntime.loadPlugin(context, plugin);
+                    } else {
+                        HypoGramPythonRuntime.unloadPlugin(context, plugin.id);
+                    }
+                    HypoGramPluginManager.setEnabled(context, plugin.id, checked);
+                } catch (Exception e) {
+                    failure = e;
+                }
+                Exception result = failure;
+                AndroidUtilities.runOnUIThread(() -> {
+                    busy = false;
+                    if (result != null) {
+                        control.setOnCheckedChangeListener(null);
+                        control.setChecked(!checked);
+                        togglePlugin(context, plugin, control, !checked);
+                        Toast.makeText(context, "Plugin action failed: " + result.getMessage(), Toast.LENGTH_LONG).show();
+                    } else {
+                        rebuild(context);
+                    }
+                });
+            }, "HypoGramPluginLifecycle").start();
+        });
+    }
+
+    private TextView makeButton(Context context, String text) {
+        TextView view = new TextView(context);
+        view.setText(text);
+        view.setTextSize(14);
+        view.setGravity(Gravity.CENTER);
+        view.setTextColor(Theme.getColor(Theme.key_featuredStickers_addButton));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+        bg.setCornerRadius(dp(14));
+        bg.setStroke(dp(1), Theme.getColor(Theme.key_divider));
+        view.setBackground(bg);
+        view.setClickable(true);
+        view.setFocusable(true);
+        return view;
+    }
+
+    private void openArchivePicker() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("application/zip");
+        startActivityForResult(intent, REQUEST_PLUGIN_ARCHIVE);
+    }
+
+    @Override
+    public void onActivityResultFragment(int requestCode, int resultCode, Intent data) {
+        super.onActivityResultFragment(requestCode, resultCode, data);
+        if (requestCode != REQUEST_PLUGIN_ARCHIVE || data == null || resultCode != android.app.Activity.RESULT_OK) {
+            return;
+        }
+        Uri uri = data.getData();
+        Context context = getParentActivity();
+        if (uri == null || context == null) {
+            return;
+        }
+        new Thread(() -> {
+            String resultMessage;
+            try (InputStream input = context.getContentResolver().openInputStream(uri)) {
+                HypoGramPluginManager.PluginInfo installed = HypoGramPluginManager.install(context, input);
+                resultMessage = "Installed " + installed.name + ". It remains disabled until you enable it.";
+            } catch (Exception e) {
+                resultMessage = "Plugin installation failed: " + e.getMessage();
+            }
+            String message = resultMessage;
+            AndroidUtilities.runOnUIThread(() -> {
+                if (content != null) {
+                    rebuild(context);
+                }
+                Toast.makeText(context, message, Toast.LENGTH_LONG).show();
+            });
+        }, "HypoGramPluginInstaller").start();
+    }
+}
