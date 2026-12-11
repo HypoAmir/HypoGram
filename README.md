@@ -42,7 +42,7 @@ On Windows, use `gradlew.bat` instead of `./gradlew`.
 
 The repository includes a manual **HypoGram Android debug build** workflow. Add repository Actions secrets named `HYPOGRAM_API_ID` and `HYPOGRAM_API_HASH`, then run it from the Actions tab. It checks out submodules, installs the Android toolchain, builds the debug variant, and uploads the APK artifact. See [CI setup instructions](docs/LOCAL_DEVELOPMENT.md).
 
-Firebase is optional for compile-only development. Push notifications and other Firebase-backed functionality require an HypoGram-specific Firebase Android app configuration for the exact application ID and signing certificate. Never commit `google-services.json`, private signing keys, or passwords.
+Firebase is optional for compile-only development. Push notifications and other Firebase-backed functionality require a HypoGram-specific Firebase Android app configuration for the exact application ID and signing certificate. Never commit `google-services.json`, private signing keys, or passwords.
 
 ## Upstream project, attribution, and license
 
