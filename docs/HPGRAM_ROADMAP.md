@@ -52,4 +52,4 @@ HPGram is an unofficial Android client fork based on the Telegram Android source
 
 ## Current status
 
-Planning and repository bootstrap only. No application behavior, package identifiers, branding assets, or build credentials have been changed yet.
+Repository bootstrap is in progress. The `hpgram/development` branch contains the roadmap, HPGram display-name strings, local-only Telegram API credential wiring, and a guide for local Firebase/signing configuration. Upstream Telegram API credentials and upstream-only SafetyNet, Google OAuth, Huawei store, passkey, and FPNV settings have been cleared/disabled in `BuildVars`. The package/application ID is still unchanged. No APK has been built and no theme UI has been implemented yet.
