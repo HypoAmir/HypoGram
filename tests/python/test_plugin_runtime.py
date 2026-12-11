@@ -41,6 +41,18 @@ class PluginRuntimeTests(unittest.TestCase):
         self.assertNotIn("sample_plugin", runtime._loaded_plugins)
         self.assertNotIn("app.initialized", runtime._hooks)
 
+    def test_exteragram_base_plugin_lifecycle_adapter(self):
+        with open(self.entry, "w", encoding="utf-8") as file:
+            file.write(
+                "from base_plugin import BasePlugin\\n"
+                "class LegacyStylePlugin(BasePlugin):\\n"
+                "    def on_plugin_load(self):\\n"
+                "        self.loaded = True\\n"
+            )
+        self.assertEqual(runtime.load_plugin("legacy_plugin", self.root, "plugin.py", []), "loaded")
+        instance = runtime._loaded_plugins["legacy_plugin"][2]
+        self.assertTrue(instance.loaded)
+
     def test_rejects_path_escape(self):
         with self.assertRaises(ValueError):
             runtime.load_plugin("sample_plugin", self.root, "../outside.py")
