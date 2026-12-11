@@ -683,7 +683,7 @@ public abstract class BaseFragment {
         isPaused = false;
         final String pluginScreen = getClass().getSimpleName();
         org.telegram.messenger.Utilities.globalQueue.postRunnable(() -> {
-            String payload = "{\\"screen\\":\\"" + pluginScreen + "\\"}";
+            String payload = "{\"screen\":\"" + pluginScreen + "\"}";
             org.telegram.messenger.plugins.HypoGramHookManager.dispatchEvent("screen.resumed", payload);
             if ("ChatActivity".equals(pluginScreen)) {
                 org.telegram.messenger.plugins.HypoGramHookManager.dispatchEvent("chat.screen_opened", payload);
@@ -710,7 +710,7 @@ public abstract class BaseFragment {
         final String pluginScreen = getClass().getSimpleName();
         org.telegram.messenger.Utilities.globalQueue.postRunnable(() ->
                 org.telegram.messenger.plugins.HypoGramHookManager.dispatchEvent(
-                        "screen.paused", "{\\"screen\\":\\"" + pluginScreen + "\\"}"));
+                        "screen.paused", "{\"screen\":\"" + pluginScreen + "\"}"));
         try {
             if (visibleDialog != null && visibleDialog.isShowing() && dismissDialogOnPause(visibleDialog)) {
                 visibleDialog.dismiss();
