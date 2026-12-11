@@ -39,7 +39,10 @@ def inspect_legacy_plugin(source):
                         raise ValueError("Plugin metadata must use literal top-level values")
     plugin_id = metadata.get("id")
     name = metadata.get("name")
-    if not isinstance(plugin_id, str) or not re.fullmatch(r"[a-z][a-z0-9_-]{1,31}", plugin_id):
+    if not isinstance(plugin_id, str):
+        raise ValueError("Legacy plugin has an invalid __id__")
+    plugin_id = plugin_id.lower()
+    if not re.fullmatch(r"[a-z][a-z0-9_-]{1,31}", plugin_id):
         raise ValueError("Legacy plugin has an invalid __id__")
     if not isinstance(name, str) or not name.strip() or len(name) > 80:
         raise ValueError("Legacy plugin has an invalid __name__")
