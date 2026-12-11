@@ -1,6 +1,7 @@
 import org.gradle.nativeplatform.platform.internal.DefaultNativePlatform
 
 apply plugin: 'com.android.library'
+apply plugin: 'com.chaquo.python'
 apply plugin: 'org.telegram.build-plugin'
 apply plugin: 'idea'
 
@@ -126,6 +127,12 @@ dependencies {
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
 }
 
+chaquopy {
+    defaultConfig {
+        version = '3.11'
+    }
+}
+
 android {
     compileSdk 36
     buildToolsVersion '36.0.0'
@@ -160,7 +167,7 @@ android {
         buildConfigField "int", "HYPOGRAM_API_ID", getProps("HYPOGRAM_API_ID") ?: "0"
         buildConfigField "String", "HYPOGRAM_API_HASH", "\"${getProps("HYPOGRAM_API_HASH") ?: ""}\""
 
-        minSdk 23
+        minSdk 24
 
         vectorDrawables.generatedDensities = ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi']
 
