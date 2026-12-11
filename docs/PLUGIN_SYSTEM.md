@@ -29,11 +29,11 @@ Manifest:
   "version": "1.0.0",
   "api_version": 1,
   "entrypoint": "plugin.py",
-  "permissions": []
+  "permissions": ["events.app"]
 }
 ```
 
-The entry-point module must define a class named `Plugin`. It may implement `on_load()`, `on_unload()`, and `on_event(event_name, json_payload)`. The SDK base class is available as `from hypogram_sdk import BasePlugin`.
+The entry-point module must define a class named `Plugin` (or an exteraGram-style subclass of `base_plugin.BasePlugin`). It may implement `on_load()`, `on_unload()`, and `on_event(event_name, json_payload)`. The SDK base class is available as `from hypogram_sdk import BasePlugin`. The `permissions` array is a request list; the user grants each capability on enable. Supported values are `events.app`, `events.screen`, `events.chat`, and `events.custom`. A plugin cannot register or receive the corresponding event hooks unless the user granted that capability.
 
 ## Local installation and lifecycle
 
@@ -80,7 +80,7 @@ For Telegram channels, use Telegram's Share action on a plugin ZIP or `.py` file
 
 Python plugins execute in a dedicated service process separate from Telegram's UI process. The runner shares the app UID and Android permissions so Chaquopy can use its packaged runtime and private storage; therefore it is not an OS security sandbox and arbitrary plugin code must be trusted. It does protect the UI process from many plugin crashes and blocking callbacks. Plugin code is transferred through a read-only file descriptor. The SDK enforces user-granted event capabilities (`events.app`, `events.screen`, `events.chat`, and `events.custom`) before hook registration and dispatch. Local ZIP/`.py` imports and direct HTTPS ZIP links are unsigned and should be treated as untrusted code.
 
-The HypoGram SDK provides lifecycle callbacks, plugin-owned event registration with register_hook/unregister_hook, and a JSON event hook bridge. Events currently include `app.initialized`, `screen.resumed`, `screen.paused`, and `chat.screen_opened` (screen class only; no chat content or identifiers). The limited exteraGram import adapter supports `base_plugin.BasePlugin`, `HookResult`, `HookStrategy`, basic metadata, and data-only `ui.settings` descriptors. Legacy `on_plugin_load` / `on_plugin_unload` lifecycle names are mapped. Xposed/reflection hooks, request interception, outgoing-message hooks, Telegram client controllers, Android UI actions, and plugin settings persistence are deliberately unavailable and raise explicit errors. Many exteraGram plugins therefore will not run unchanged; this adapter is a compatibility starting point, not full API parity.
+The HypoGram SDK provides lifecycle callbacks, plugin-owned event registration with register_hook/unregister_hook, and a JSON event hook bridge. Events currently include `app.initialized`, `screen.resumed`, `screen.paused`, and `chat.screen_opened` (screen class only; no chat content or identifiers). The limited exteraGram import adapter supports `base_plugin.BasePlugin`, `HookResult`, `HookStrategy`, basic literal metadata, and data-only `ui.settings` descriptors. Single-file `.py` plugins with `__id__` and `__name__` can be imported directly; the importer reads metadata using Python AST literal parsing without executing the source during inspection. Legacy `on_plugin_load` / `on_plugin_unload` lifecycle names are mapped. Xposed/reflection hooks, request interception, outgoing-message hooks, Telegram client controllers, Android UI actions, and plugin settings persistence are deliberately unavailable and raise explicit errors. Many exteraGram plugins therefore will not run unchanged; this adapter is a compatibility starting point, not full API parity.
 
 ## Implementation status
 
