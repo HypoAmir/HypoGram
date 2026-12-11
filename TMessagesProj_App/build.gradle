@@ -177,4 +177,7 @@ telegramApp {
     apkName = "app.apk"
 }
 
-// Apply Firebase processing only when this app module has its own configuration.\nif (file('google-services.json').exists()) {\n    apply plugin: 'com.google.gms.google-services'\n}
+// Apply Firebase processing only when this app module has its own configuration.
+if (file('google-services.json').exists()) {
+    apply plugin: 'com.google.gms.google-services'
+}
