@@ -15,7 +15,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.Locale;
 import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
@@ -147,19 +149,44 @@ public final class HypoGramPluginManager {
 
             File destination = new File(root, parsed.id);
             File backup = new File(root, ".backup-" + parsed.id);
+            SharedPreferences preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            boolean wasEnabled = preferences.getBoolean(KEY_ENABLED + parsed.id, false);
+            PluginInfo previous = null;
+            if (destination.exists()) {
+                try {
+                    previous = readPlugin(destination);
+                } catch (Exception ignored) {
+                    // A corrupt previous install can still be replaced by a valid package.
+                }
+            }
+            if (wasEnabled) {
+                HypoGramPythonRuntime.unloadPlugin(context, parsed.id);
+            }
             deleteRecursively(backup);
-            if (destination.exists() && !destination.renameTo(backup)) {
+            boolean movedPrevious = !destination.exists() || destination.renameTo(backup);
+            if (!movedPrevious) {
+                reloadPrevious(context, previous, wasEnabled);
                 throw new IOException("Unable to stage existing plugin version");
             }
             if (!staging.renameTo(destination)) {
                 if (backup.exists()) {
                     backup.renameTo(destination);
                 }
+                reloadPrevious(context, previous, wasEnabled);
                 throw new IOException("Unable to commit plugin package");
             }
             deleteRecursively(backup);
             committed = true;
-            return readPlugin(destination);
+            PluginInfo installed = readPlugin(destination);
+            if (wasEnabled && !isSafeMode(context)) {
+                try {
+                    HypoGramPythonRuntime.loadPlugin(context, installed);
+                } catch (Exception error) {
+                    setEnabled(context, parsed.id, false);
+                    org.telegram.messenger.FileLog.e(error);
+                }
+            }
+            return installed;
         } finally {
             if (!committed) {
                 deleteRecursively(staging);
@@ -217,7 +244,7 @@ public final class HypoGramPluginManager {
 
     private static PluginInfo parseManifest(String json, File directory) throws JSONException, IOException {
         JSONObject object = new JSONObject(json);
-        String id = object.optString("id", "").toLowerCase(Locale.US);
+        String id = object.optString("id", "");
         String name = object.optString("name", "").trim();
         String version = object.optString("version", "").trim();
         String entrypoint = object.optString("entrypoint", "").trim();
@@ -251,10 +278,21 @@ public final class HypoGramPluginManager {
         return new PluginInfo(id, name, version, apiVersion, entrypoint, permissions, directory);
     }
 
+    private static void reloadPrevious(Context context, PluginInfo previous, boolean wasEnabled) {
+        if (previous != null && wasEnabled && !isSafeMode(context)) {
+            try {
+                HypoGramPythonRuntime.loadPlugin(context, previous);
+            } catch (Exception error) {
+                org.telegram.messenger.FileLog.e(error);
+            }
+        }
+    }
+
     private static void extractArchive(InputStream input, File staging) throws IOException {
         byte[] buffer = new byte[8192];
         long totalBytes = 0;
         int fileCount = 0;
+        Set<String> seenPaths = new HashSet<>();
         try (ZipInputStream zip = new ZipInputStream(new BufferedInputStream(input))) {
             ZipEntry entry;
             while ((entry = zip.getNextEntry()) != null) {
@@ -272,7 +310,13 @@ public final class HypoGramPluginManager {
                 if (!outputPath.startsWith(rootPath)) {
                     throw new IOException("Archive path escapes plugin directory");
                 }
+                if (!seenPaths.add(outputPath)) {
+                    throw new IOException("Plugin archive contains duplicate paths");
+                }
                 if (entry.isDirectory()) {
+                    if (entry.getSize() > 0) {
+                        throw new IOException("Directory entries must not contain data");
+                    }
                     if (!output.exists() && !output.mkdirs()) {
                         throw new IOException("Unable to create plugin folder");
                     }
