@@ -407,7 +407,7 @@ public class HypoGramPluginsActivity extends BaseFragment {
         }
         new AlertDialog.Builder(context)
                 .setTitle("Install / update " + candidate.name + "?")
-                .setMessage("Version " + candidate.version + "\nSHA-256 will be checked against the catalog. This does not prove who published the code. The plugin will remain disabled after installation.")
+                .setMessage("Version " + candidate.version + "\nSHA-256 will be checked against the catalog. This does not prove who published the code. New installs remain disabled. An already-enabled plugin will be reloaded after an update.")
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Install", (dialog, which) -> installRemote(context, candidate))
                 .show();
@@ -420,7 +420,7 @@ public class HypoGramPluginsActivity extends BaseFragment {
             try {
                 HypoGramPluginManager.PluginInfo plugin =
                         HypoGramPluginRepositoryManager.downloadAndInstall(context, candidate);
-                message = "Installed " + plugin.name + ". It remains disabled.";
+                message = plugin.isEnabled(context) ? "Updated and reloaded " + plugin.name + "." : "Installed " + plugin.name + " (disabled).";
             } catch (Exception e) {
                 message = "Download failed: " + e.getMessage();
             }
