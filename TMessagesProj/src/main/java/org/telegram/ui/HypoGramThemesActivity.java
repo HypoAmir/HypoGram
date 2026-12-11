@@ -11,6 +11,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import org.telegram.messenger.HypoGramThemeManager;
+import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.BaseFragment;
@@ -41,6 +42,7 @@ public class HypoGramThemesActivity extends BaseFragment {
 
         ScrollView scrollView = new ScrollView(context);
         scrollView.setFillViewport(true);
+        scrollView.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
         themesContainer = new LinearLayout(context);
         themesContainer.setOrientation(LinearLayout.VERTICAL);
         themesContainer.setPadding(dp(16), dp(18), dp(16), dp(28));
@@ -102,6 +104,8 @@ public class HypoGramThemesActivity extends BaseFragment {
                     LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 0, 0, 10));
             card.setOnClickListener(v -> {
                 if (HypoGramThemeManager.setSelectedTheme(context, option.id)) {
+                    NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.didSetNewTheme);
+                    NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.needCheckSystemBarColors);
                     rebuildThemeCards(context);
                 }
             });
