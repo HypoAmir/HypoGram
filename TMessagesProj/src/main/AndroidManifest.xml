@@ -119,6 +119,12 @@
 
         <!-- usesCleartextTraffic for browser supporting opening http:// links -->
 
+        <service
+            android:name="org.telegram.messenger.plugins.HypoGramPluginSandboxService"
+            android:exported="false"
+            android:isolatedProcess="true"
+            android:process=":hypogram_plugin_sandbox" />
+
         <activity
             android:name="org.telegram.ui.HypoGramPluginShareReceiver"
             android:exported="true"
