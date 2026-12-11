@@ -69,6 +69,8 @@ A repository is an HTTPS URL returning JSON:
 }
 ```
 
+To sign a package and obtain the exact catalog fields plus the publisher key, use `tools/sign-hypogram-plugin.sh plugin.zip publisher-private-rsa.pem`. Keep the private key offline; only publish the returned Base64 X.509 public key and per-package signature. The script requires OpenSSL and `sha256sum`.
+
 For GitHub, host this file in a repository and add its *raw* URL, for example:
 `https://raw.githubusercontent.com/OWNER/REPOSITORY/BRANCH/hypogram-plugins.json`.
 
