@@ -45,10 +45,10 @@ class PluginRuntimeTests(unittest.TestCase):
 
     def test_legacy_metadata_inspection_does_not_execute_source(self):
         source = (
-            '__id__ = "legacy_import"\\n'
-            '__name__ = "Legacy Import"\\n'
-            '__version__ = "2.0"\\n'
-            'raise RuntimeError("must not execute during inspection")\\n'
+            '__id__ = "legacy_import"\n'
+            '__name__ = "Legacy Import"\n'
+            '__version__ = "2.0"\n'
+            'raise RuntimeError("must not execute during inspection")\n'
         )
         manifest = json.loads(runtime.inspect_legacy_plugin(source))
         self.assertEqual(manifest["id"], "legacy_import")
