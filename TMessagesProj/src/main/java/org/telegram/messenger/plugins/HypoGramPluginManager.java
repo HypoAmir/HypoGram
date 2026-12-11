@@ -29,9 +29,9 @@ import java.util.zip.ZipOutputStream;
 /**
  * Local plugin package storage and lifecycle metadata.
  *
- * Packages are treated as untrusted executable code. Installation validates the
- * archive structure and manifest, but does not sandbox Python code or verify a
- * publisher signature. The UI must keep that distinction visible to users.
+ * Packages are treated as untrusted executable code. The plugin runner is a separate
+ * same-UID process (crash isolation, not an OS permission sandbox). Repository downloads
+ * are authenticated by the repository manager; local imports are unsigned.
  */
 public final class HypoGramPluginManager {
 
