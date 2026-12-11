@@ -5,7 +5,7 @@ import os
 import re
 import sys
 
-RUNTIME_VERSION = "1.0.0"
+RUNTIME_VERSION = "1.1.0"
 PLUGIN_API_VERSION = 1
 _loaded_plugins = {}
 _hooks = {}
