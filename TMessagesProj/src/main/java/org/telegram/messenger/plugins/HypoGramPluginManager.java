@@ -36,6 +36,7 @@ public final class HypoGramPluginManager {
     public static final int PLUGIN_API_VERSION = 1;
     private static final String PREFS = "hypogram_plugins";
     private static final String KEY_ENABLED = "enabled_";
+    private static final String KEY_GRANTED = "granted_";
     private static final String KEY_SAFE_MODE = "safe_mode";
     private static final Pattern ID_PATTERN = Pattern.compile("[a-z0-9][a-z0-9_-]{1,63}");
     private static final int MAX_FILES = 256;
@@ -213,6 +214,22 @@ public final class HypoGramPluginManager {
         return result;
     }
 
+    public static List<String> getGrantedPermissions(Context context, String id) {
+        Set<String> granted = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getStringSet(KEY_GRANTED + id, Collections.emptySet());
+        return new ArrayList<>(granted);
+    }
+
+    public static void setGrantedPermissions(Context context, String id, List<String> permissions) {
+        requireValidId(id);
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit().putStringSet(KEY_GRANTED + id, new HashSet<>(permissions)).apply();
+    }
+
+    public static boolean arePermissionsGranted(Context context, PluginInfo plugin) {
+        return getGrantedPermissions(context, plugin.id).containsAll(plugin.permissions);
+    }
+
     public static void setEnabled(Context context, String id, boolean enabled) {
         requireValidId(id);
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -225,7 +242,7 @@ public final class HypoGramPluginManager {
         boolean removed = !target.exists() || deleteRecursively(target);
         if (removed) {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                    .edit().remove(KEY_ENABLED + id).apply();
+                    .edit().remove(KEY_ENABLED + id).remove(KEY_GRANTED + id).apply();
         }
         return removed;
     }
