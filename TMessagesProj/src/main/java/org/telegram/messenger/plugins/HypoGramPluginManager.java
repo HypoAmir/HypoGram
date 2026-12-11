@@ -42,6 +42,29 @@ public final class HypoGramPluginManager {
     private HypoGramPluginManager() {
     }
 
+    /** Load plugins explicitly enabled by the user after Telegram finishes initialization. */
+    public static void loadEnabledPlugins(Context context) {
+        if (context == null) {
+            return;
+        }
+        boolean anyLoaded = false;
+        for (PluginInfo plugin : getInstalled(context)) {
+            if (!plugin.isEnabled(context)) {
+                continue;
+            }
+            try {
+                HypoGramPythonRuntime.loadPlugin(context, plugin);
+                anyLoaded = true;
+            } catch (Exception error) {
+                // A broken plugin must not prevent Telegram or other plugins from starting.
+                org.telegram.messenger.FileLog.e(error);
+            }
+        }
+        if (anyLoaded) {
+            HypoGramHookManager.dispatchEvent("app.initialized", "{}");
+        }
+    }
+
     public static final class PluginInfo {
         public final String id;
         public final String name;
