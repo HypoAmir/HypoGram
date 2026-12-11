@@ -76,7 +76,7 @@ public class HypoGramPluginsActivity extends BaseFragment {
         content.removeAllViews();
 
         TextView warning = new TextView(context);
-        warning.setText("Plugins run in an isolated Android process with limited capabilities. This reduces access to app data and permissions, but it is not a formal security guarantee. Local files and direct links are unsigned; repository downloads require a pinned publisher key and a valid signature. Only install code from publishers you trust.");
+        warning.setText("Plugins run in a separate process, which helps keep plugin crashes and slow callbacks away from Telegram's UI process. They still share HypoGram's app UID and Android permissions, so this is not a security sandbox. SDK event capabilities are enforced, but arbitrary Python code must still be trusted. Local files and direct links are unsigned; repository downloads require a pinned publisher key and a valid signature.");
         warning.setTextSize(13);
         warning.setLineSpacing(dp(3), 1f);
         warning.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2));
