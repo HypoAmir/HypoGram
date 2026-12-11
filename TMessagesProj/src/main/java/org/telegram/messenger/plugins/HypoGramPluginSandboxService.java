@@ -103,7 +103,10 @@ public final class HypoGramPluginSandboxService extends Service {
     @Override
     public synchronized void onDestroy() {
         for (String id : archives.keySet().toArray(new String[0])) {
-            binder.unloadPlugin(id);
+            try {
+                binder.unloadPlugin(id);
+            } catch (RemoteException ignored) {
+            }
         }
         super.onDestroy();
     }
