@@ -76,8 +76,9 @@ Do not start a full UI rewrite before the existing build is reproducible and the
 
 - [x] Stable IDs and a persistent per-installation selection registry are implemented in `HypoGramThemeManager`.
 - [x] Connect the registry to a visible six-option theme picker in Settings.
-- [ ] Apply each theme's design tokens to the app surfaces and components.
+- [x] Add an initial six-theme color-token palette to Telegram's central color lookup for core backgrounds, action bars, text, accent colors, dividers, and chat bubbles.
+- [ ] Expand token coverage to every component and validate live refresh behavior across all screens.
 - [ ] Implement distinct screen layouts and navigation providers.
 - [ ] Add visual regression and performance checks.
 
-The registry and Settings picker are deliberately independent of Telegram account/network state. The picker stores and displays the selected theme ID. The selection is not yet applied to the app's rendered screens; do not describe the six themes as fully implemented until the remaining items are complete.
+The registry and Settings picker are deliberately independent of Telegram account/network state. The selected ID is cached for low-overhead color lookups. The first palette integration now changes a subset of shared Telegram color keys for all six themes, including main surfaces, action bars, text/accent colors, dividers, and chat bubbles. Theme switching posts Telegram's theme-change and system-bar refresh notifications. This is an initial color pass only: it does not yet provide distinct screen layouts, true translucent glass materials, custom typography, or complete component coverage. The six themes must not be described as fully implemented until those remaining items are complete.
