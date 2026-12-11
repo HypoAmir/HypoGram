@@ -15,7 +15,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-/** Executes untrusted plugin Python in Android's isolated UID process. */
+/** Executes plugin Python in a dedicated app process, separate from the Telegram UI process. */
 public final class HypoGramPluginSandboxService extends Service {
 
     private static final Pattern ID_PATTERN = Pattern.compile("[a-z0-9][a-z0-9_-]{1,63}");
