@@ -15,6 +15,10 @@ HPGRAM_API_HASH=your_api_hash
 
 The Android module exposes these as `BuildConfig.HPGRAM_API_ID` and `BuildConfig.HPGRAM_API_HASH`. Empty defaults are used if they are absent; API-dependent functionality will not be ready until valid values are supplied.
 
+## Android application ID
+
+The current application ID is `com.hypoamir.hpgram`. Debug builds append `.beta`; standalone builds append `.web`. Register Firebase/OAuth clients against the exact application ID and signing certificate used by each build variant.
+
 ## Firebase and signing
 
 Place project-specific `google-services.json` where the Android Gradle plugin expects it. It is ignored by Git. Keep private signing keys and passwords outside source control; use encrypted repository secrets for CI.
