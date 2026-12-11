@@ -5,7 +5,8 @@
 - Android minimum: API 24 (Android 7.0).
 - Embedded Python: 3.11 through Chaquopy 17.2.0.
 - Chaquopy is applied once to the shared :TMessagesProj Android library, so the Python runtime is packaged into application variants which consume that library.
-- Python starts lazily only when an enabled plugin is loaded.
+- Plugin Python executes in a dedicated Android `isolatedProcess` service with a separate UID and no app-declared runtime permissions. Plugin archives are passed over Binder as file descriptors; the sandbox does not read the app private plugin directory directly.
+- Python starts lazily inside the isolated service when an enabled plugin is loaded.
 - Enabled plugins are restored on the app's initialization queue. A broken plugin is logged and skipped so it cannot block the rest of Telegram startup.
 
 ## Package format
@@ -37,14 +38,15 @@ The entry-point module must define a class named `Plugin`. It may implement `on_
 ## Local installation and lifecycle
 
 The Settings page **HypoGram plugins** supports:
-- Importing a ZIP from Android's document picker.
+- Importing a ZIP or a single-file exteraGram-style `.py` plugin from Android's document picker.
+- Sharing a plugin file from Telegram or another app to the **HypoGram plugin importer**.
 - Installing from a direct HTTPS ZIP URL.
 - Browsing saved HTTPS plugin catalogs.
 - Enabling, disabling, and removing installed plugins.
 - Immediate Safe Mode: unload all running plugins while preserving their enabled preferences; turning it off restores them.
 - Re-loading enabled plugins after app initialization.
 
-The installer rejects incompatible API versions, unsafe archive paths, oversized archives, invalid IDs, and missing entry points. It stages the extracted files before replacing the installed package. Plugins are installed disabled; enabling is always an explicit action.
+The installer rejects incompatible API versions, unsafe archive paths, oversized archives, invalid IDs, unknown permissions, and missing entry points. Only root-level Python entry points are currently accepted. It stages the extracted files before replacing the installed package. Plugins are installed disabled; enabling is always an explicit action.
 
 ## Repository catalog
 
@@ -60,7 +62,8 @@ A repository is an HTTPS URL returning JSON:
       "version": "1.0.0",
       "api_version": 1,
       "download_url": "https://example.org/example-plugin-1.0.0.zip",
-      "sha256": "REPLACE_WITH_64_HEX_SHA256"
+      "sha256": "REPLACE_WITH_64_HEX_SHA256",
+      "signature": "BASE64_RSA_SHA256_SIGNATURE_OF_THE_EXACT_ZIP_BYTES"
     }
   ]
 }
@@ -69,15 +72,15 @@ A repository is an HTTPS URL returning JSON:
 For GitHub, host this file in a repository and add its *raw* URL, for example:
 `https://raw.githubusercontent.com/OWNER/REPOSITORY/BRANCH/hypogram-plugins.json`.
 
-Catalog downloads are HTTPS-only, redirect-limited, and size-limited. Catalog packages must include a SHA-256 digest which is checked before installation. A hash protects against accidental or in-transit corruption only when the catalog itself is trusted; it is **not** a publisher signature.
+Catalog downloads are HTTPS-only, redirect-limited, and size-limited. Each entry must include a SHA-256 digest and a Base64 RSA/SHA-256 signature over the exact ZIP bytes. When adding a repository, the user pins the publisher RSA public key (X.509 DER encoded as Base64). HypoGram verifies the signature against that pinned key and displays its SHA-256 fingerprint. Users must compare the fingerprint with the publisher through an independent channel. The key is pinned per repository URL; changing it requires removing and adding the repository again.
 
-For Telegram channels, download the plugin ZIP from the channel and use the document picker, or use a direct HTTPS file link from a post. HypoGram does not scrape private channels or bypass Telegram access controls.
+For Telegram channels, use Telegram's Share action on a plugin ZIP or `.py` file and choose HypoGram plugin importer, or download the file and select it in the document picker. HypoGram does not scrape private channels, fetch channel history, or bypass Telegram access controls.
 
 ## Security model and compatibility
 
-Python plugins execute inside the HypoGram app process. The permission list is currently descriptive metadata, not an OS-enforced sandbox. A plugin may be able to access any app-process API exposed to Python. Do not install code from untrusted publishers. Direct URL packages are explicitly unverified; repository hashes do not authenticate the publisher.
+Python plugins execute in a dedicated Android isolated-process service, which runs under an isolated UID and does not receive HypoGram's app-declared runtime permissions. Plugin code is transferred through a read-only file descriptor and loaded from the package archive. The SDK also enforces user-granted event capabilities (`events.app`, `events.screen`, `events.chat`, and `events.custom`) before hook registration and dispatch. This is meaningful process and capability isolation, not a formally verified security sandbox: vulnerabilities in Android, Python, Chaquopy, or exposed APIs may still matter. Local ZIP/`.py` imports and direct HTTPS ZIP links are unsigned and should be treated as untrusted code.
 
-The current SDK provides lifecycle callbacks, plugin-owned event registration with register_hook/unregister_hook, and a JSON event hook bridge. Events currently include app.initialized, screen.resumed, screen.paused, and chat.screen_opened (screen class only; no chat content or identifiers). It does not yet expose Telegram account/message APIs or an exteraGram compatibility adapter. exteraGram plugins are therefore not guaranteed to run unchanged.
+The HypoGram SDK provides lifecycle callbacks, plugin-owned event registration with register_hook/unregister_hook, and a JSON event hook bridge. Events currently include `app.initialized`, `screen.resumed`, `screen.paused`, and `chat.screen_opened` (screen class only; no chat content or identifiers). The limited exteraGram import adapter supports `base_plugin.BasePlugin`, `HookResult`, `HookStrategy`, basic metadata, and data-only `ui.settings` descriptors. Legacy `on_plugin_load` / `on_plugin_unload` lifecycle names are mapped. Xposed/reflection hooks, request interception, outgoing-message hooks, Telegram client controllers, Android UI actions, and plugin settings persistence are deliberately unavailable and raise explicit errors. Many exteraGram plugins therefore will not run unchanged; this adapter is a compatibility starting point, not full API parity.
 
 ## Implementation status
 
@@ -89,10 +92,15 @@ The current SDK provides lifecycle callbacks, plugin-owned event registration wi
 - [x] Settings UI for local ZIPs, direct links, repositories, and lifecycle.
 - [x] Restore enabled plugins after app initialization.
 - [x] Immediate Safe Mode with runtime unload and restore.
+- [x] Isolated-process execution via Binder and read-only package file descriptors.
+- [x] User-granted event capabilities enforced by the Python SDK.
+- [x] RSA publisher signatures with per-repository pinned public keys.
+- [x] exteraGram lifecycle/import compatibility layer with explicit unsupported API errors.
+- [x] Telegram share-to-HypoGram plugin file import.
 - [x] Python lifecycle SDK, plugin-owned hook registration, and JSON event dispatch.
-- [ ] Enforced per-plugin permissions and process isolation.
-- [ ] Signed publisher/catalog trust roots.
-- [ ] Telegram-native channel browser and exteraGram compatibility adapter.
+- [ ] Full exteraGram Xposed/request/message/UI API compatibility.
+- [ ] Telegram-native in-app channel browser (share/import is supported).
+- [ ] Formal security audit of the isolated Python sandbox and Chaquopy service.
 - [ ] More granular Telegram UI hooks.
 
 The manager is an initial executable plugin framework, not a sandbox. Build and runtime verification must pass before treating the feature as production-ready.
