@@ -17,6 +17,9 @@ jobs:
   build-debug:
     name: Build HPGram Android APK
     runs-on: ubuntu-latest
+    env:
+      HPGRAM_API_ID: ${{ secrets.HPGRAM_API_ID }}
+      HPGRAM_API_HASH: ${{ secrets.HPGRAM_API_HASH }}
     steps:
       - name: Checkout HPGram and submodules
         uses: actions/checkout@v4
@@ -38,9 +41,6 @@ jobs:
           sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
 
       - name: Configure local build properties
-        env:
-          HPGRAM_API_ID: ${{ secrets.HPGRAM_API_ID }}
-          HPGRAM_API_HASH: ${{ secrets.HPGRAM_API_HASH }}
         run: |
           {
             echo "sdk.dir=$ANDROID_HOME"
@@ -55,7 +55,7 @@ jobs:
         run: ./gradlew :TMessagesProj_App:assembleAfatDebug --no-daemon --stacktrace
 
       - name: Upload debug APK (only when API credentials are configured)
-        if: ${{ secrets.HPGRAM_API_ID != '' && secrets.HPGRAM_API_HASH != '' }}
+        if: ${{ env.HPGRAM_API_ID != '' && env.HPGRAM_API_HASH != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: HPGram-Android-debug
