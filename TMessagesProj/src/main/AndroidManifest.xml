@@ -119,6 +119,21 @@
 
         <!-- usesCleartextTraffic for browser supporting opening http:// links -->
 
+        <activity
+            android:name="org.telegram.ui.HypoGramPluginShareReceiver"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/x-python" />
+                <data android:mimeType="text/x-python" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+        </activity>
+
         <activity-alias
             android:enabled="true"
             android:name="org.telegram.messenger.DefaultIcon"
