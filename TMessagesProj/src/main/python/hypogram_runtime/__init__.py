@@ -148,6 +148,67 @@ def load_plugin(plugin_id, plugin_directory, entrypoint, granted_permissions=Non
         _active_permissions = set()
 
 
+def load_plugin_archive(plugin_id, archive_path, entrypoint, granted_permissions=None):
+    """Load a validated ZIP directly from an inherited file descriptor (isolated process)."""
+    global _active_plugin_id, _active_permissions
+    if plugin_id in _loaded_plugins:
+        return "already_loaded"
+    import types
+    import zipimport
+    if not isinstance(entrypoint, str) or not entrypoint.endswith(".py") or ".." in entrypoint or entrypoint.startswith("/"):
+        raise ValueError("Invalid plugin archive entry point")
+    prefix = os.path.dirname(entrypoint).replace("\\\\", "/")
+    module_file = os.path.basename(entrypoint)
+    module_basename = module_file[:-3]
+    import_path = archive_path if not prefix else archive_path + "/" + prefix
+    importer = zipimport.zipimporter(import_path)
+    code = importer.get_code(module_basename)
+    if code is None:
+        raise ImportError("Plugin entry point is missing from package archive")
+    module_name = "_hypogram_plugin_" + plugin_id.replace("-", "_")
+    module = types.ModuleType(module_name)
+    module.__file__ = archive_path + "/" + entrypoint
+    module.__package__ = ""
+    sys.modules[module_name] = module
+    if archive_path not in sys.path:
+        sys.path.insert(0, archive_path)
+    try:
+        _active_plugin_id = plugin_id
+        _active_permissions = set(granted_permissions or [])
+        exec(code, module.__dict__)
+        plugin_class = getattr(module, "Plugin", None)
+        if plugin_class is None:
+            try:
+                from base_plugin import BasePlugin
+                for candidate in module.__dict__.values():
+                    if isinstance(candidate, type) and candidate is not BasePlugin:
+                        try:
+                            if issubclass(candidate, BasePlugin):
+                                plugin_class = candidate
+                                break
+                        except TypeError:
+                            pass
+            except ImportError:
+                pass
+        if plugin_class is None:
+            raise TypeError("Plugin entry point must define Plugin or a BasePlugin subclass")
+        instance = plugin_class()
+        callback = getattr(instance, "on_load", None)
+        if callable(callback):
+            callback()
+        _loaded_plugins[plugin_id] = (module_name, module, instance, archive_path, set(_active_permissions))
+        return "loaded"
+    except Exception:
+        _hooks_cleanup(plugin_id)
+        sys.modules.pop(module_name, None)
+        if archive_path in sys.path:
+            sys.path.remove(archive_path)
+        raise
+    finally:
+        _active_plugin_id = None
+        _active_permissions = set()
+
+
 def _hooks_cleanup(plugin_id):
     for event_name in list(_hooks):
         _hooks[event_name] = [item for item in _hooks[event_name] if item[0] != plugin_id]
