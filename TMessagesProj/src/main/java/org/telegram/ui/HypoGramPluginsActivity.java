@@ -317,32 +317,51 @@ public class HypoGramPluginsActivity extends BaseFragment {
     }
 
     private void showAddRepositoryDialog(Context context) {
-        EditText input = new EditText(context);
-        input.setSingleLine(true);
-        input.setTextSize(14);
-        input.setHint("https://raw.githubusercontent.com/user/repo/main/hypogram-plugins.json");
-        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        LinearLayout form = new LinearLayout(context);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(dp(20), dp(8), dp(20), 0);
+        EditText urlInput = new EditText(context);
+        urlInput.setSingleLine(true);
+        urlInput.setTextSize(14);
+        urlInput.setHint("HTTPS catalog URL");
+        urlInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        form.addView(urlInput, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        EditText keyInput = new EditText(context);
+        keyInput.setTextSize(12);
+        keyInput.setMinLines(2);
+        keyInput.setMaxLines(4);
+        keyInput.setHint("Publisher RSA public key (Base64 X.509 DER)");
+        keyInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        form.addView(keyInput, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 10, 0, 0));
         new AlertDialog.Builder(context)
-                .setTitle("Add plugin repository")
-                .setMessage("Add an HTTPS catalog URL. GitHub repositories should provide a raw hypogram-plugins.json file.")
-                .setView(input)
+                .setTitle("Add signed plugin repository")
+                .setMessage("Pin the publisher's RSA public key. The catalog must include a Base64 RSA signature for every ZIP, made with the matching private key. Verify the key fingerprint with the publisher through an independent channel before trusting it.")
+                .setView(form)
                 .setNegativeButton("Cancel", null)
-                .setPositiveButton("Add", (dialog, which) -> {
-                    String url = input.getText().toString().trim();
+                .setPositiveButton("Verify & add", (dialog, which) -> {
+                    String url = urlInput.getText().toString().trim();
+                    String publicKey = keyInput.getText().toString().trim();
                     new Thread(() -> {
                         String error = null;
+                        String fingerprint = null;
                         try {
-                            HypoGramPluginRepositoryManager.addRepository(context, url);
+                            HypoGramPluginRepositoryManager.addRepository(context, url, publicKey);
+                            fingerprint = HypoGramPluginRepositoryManager.getPublisherFingerprint(context, url);
                         } catch (Exception e) {
                             error = e.getMessage();
                         }
                         String result = error;
+                        String keyFingerprint = fingerprint;
                         AndroidUtilities.runOnUIThread(() -> {
                             if (result != null) {
                                 Toast.makeText(context, "Repository error: " + result, Toast.LENGTH_LONG).show();
                             } else {
-                                Toast.makeText(context, "Repository saved", Toast.LENGTH_SHORT).show();
-                                showSavedRepositories(context);
+                                new AlertDialog.Builder(context)
+                                        .setTitle("Publisher key pinned")
+                                        .setMessage("SHA-256 fingerprint:\n" + keyFingerprint
+                                                + "\n\nOnly install plugins if this fingerprint matches the publisher's independently published key.")
+                                        .setPositiveButton("Continue", (d, w) -> showSavedRepositories(context))
+                                        .show();
                             }
                         });
                     }, "HypoGramRepository").start();
