@@ -31,7 +31,7 @@ class PluginRuntimeTests(unittest.TestCase):
                 "        self.seen = []\n"
                 "        register_hook('app.initialized', self.seen.append)\n"
             )
-        self.assertEqual(runtime.load_plugin("sample_plugin", self.root, "plugin.py"), "loaded")
+        self.assertEqual(runtime.load_plugin("sample_plugin", self.root, "plugin.py", ["events.app"]), "loaded")
         runtime.dispatch_event("app.initialized", '{"ready":true}')
         module = runtime._loaded_plugins["sample_plugin"][1]
         self.assertEqual(module.__dict__["Plugin"].__name__, "Plugin")
@@ -49,7 +49,7 @@ class PluginRuntimeTests(unittest.TestCase):
         with open(self.entry, "w", encoding="utf-8") as file:
             file.write("raise RuntimeError('broken plugin')\n")
         with self.assertRaises(RuntimeError):
-            runtime.load_plugin("broken_plugin", self.root, "plugin.py")
+            runtime.load_plugin("broken_plugin", self.root, "plugin.py", ["events.app"])
         self.assertNotIn("_hypogram_plugin_broken_plugin", sys.modules)
         self.assertNotIn(self.root, sys.path)
 
