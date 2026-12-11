@@ -244,6 +244,34 @@ public class HypoGramPluginsActivity extends BaseFragment {
     }
 
     private void togglePlugin(Context context, HypoGramPluginManager.PluginInfo plugin, Switch control, boolean enabled) {
+        if (enabled && !HypoGramPluginManager.arePermissionsGranted(context, plugin)) {
+            String[] permissions = plugin.permissions.toArray(new String[0]);
+            boolean[] selected = new boolean[permissions.length];
+            new AlertDialog.Builder(context)
+                    .setTitle("Plugin permissions")
+                    .setMessage("Choose which capabilities this plugin may use. Unselected capabilities will be blocked by the SDK.")
+                    .setMultiChoiceItems(permissions, selected, (dialog, which, checked) -> selected[which] = checked)
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Allow selected", (dialog, which) -> {
+                        List<String> granted = new java.util.ArrayList<>();
+                        for (int i = 0; i < permissions.length; i++) {
+                            if (selected[i]) {
+                                granted.add(permissions[i]);
+                            }
+                        }
+                        HypoGramPluginManager.setGrantedPermissions(context, plugin.id, granted);
+                        if (granted.containsAll(plugin.permissions)) {
+                            togglePlugin(context, plugin, control, true);
+                        } else {
+                            control.setOnCheckedChangeListener(null);
+                            control.setChecked(false);
+                            control.setOnCheckedChangeListener((button, checked) -> togglePlugin(context, plugin, control, checked));
+                            Toast.makeText(context, "Required plugin capabilities were not granted", Toast.LENGTH_LONG).show();
+                        }
+                    })
+                    .show();
+            return;
+        }
         if (HypoGramPluginManager.isSafeMode(context)) {
             HypoGramPluginManager.setEnabled(context, plugin.id, enabled);
             rebuild(context);
