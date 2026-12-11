@@ -1,9 +1,6 @@
-name: HPGram Android debug build
+name: HypoGram Android legacy manual build
 
 on:
-  push:
-    branches:
-      - hpgram/development
   workflow_dispatch:
 
 permissions:
@@ -18,8 +15,8 @@ jobs:
     name: Build HPGram Android APK
     runs-on: ubuntu-latest
     env:
-      HPGRAM_API_ID: ${{ secrets.HPGRAM_API_ID }}
-      HPGRAM_API_HASH: ${{ secrets.HPGRAM_API_HASH }}
+      HYPOGRAM_API_ID: ${{ secrets.HYPOGRAM_API_ID }}
+      HYPOGRAM_API_HASH: ${{ secrets.HYPOGRAM_API_HASH }}
     steps:
       - name: Checkout HPGram and submodules
         uses: actions/checkout@v4
@@ -33,6 +30,11 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
@@ -44,8 +46,8 @@ jobs:
         run: |
           {
             echo "sdk.dir=$ANDROID_HOME"
-            echo "HPGRAM_API_ID=${HPGRAM_API_ID:-0}"
-            echo "HPGRAM_API_HASH=${HPGRAM_API_HASH:-}"
+            echo "HYPOGRAM_API_ID=${HYPOGRAM_API_ID:-0}"
+            echo "HYPOGRAM_API_HASH=${HYPOGRAM_API_HASH:-}"
           } > local.properties
 
       - name: Set up Gradle
