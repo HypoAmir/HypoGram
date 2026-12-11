@@ -25,6 +25,7 @@ public final class HypoGramThemeManager {
     private static final String PREFS_NAME = "hypogram_theme_settings";
     private static final String KEY_SELECTED_THEME = "selected_theme";
     public static final String DEFAULT_THEME = MINIMAL_DARK;
+    private static volatile String cachedSelectedTheme;
 
     public static final class ThemeOption {
         public final String id;
@@ -67,18 +68,32 @@ public final class HypoGramThemeManager {
     }
 
     public static String getSelectedTheme(Context context) {
-        SharedPreferences preferences = getPreferences(context);
-        String selected = preferences.getString(KEY_SELECTED_THEME, DEFAULT_THEME);
-        return isValidTheme(selected) ? selected : DEFAULT_THEME;
+        String selected = cachedSelectedTheme;
+        if (selected == null) {
+            synchronized (HypoGramThemeManager.class) {
+                selected = cachedSelectedTheme;
+                if (selected == null) {
+                    SharedPreferences preferences = getPreferences(context);
+                    selected = preferences.getString(KEY_SELECTED_THEME, DEFAULT_THEME);
+                    cachedSelectedTheme = isValidTheme(selected) ? selected : DEFAULT_THEME;
+                    selected = cachedSelectedTheme;
+                }
+            }
+        }
+        return selected;
     }
 
     public static boolean setSelectedTheme(Context context, String themeId) {
         if (!isValidTheme(themeId)) {
             return false;
         }
-        return getPreferences(context).edit()
+        boolean saved = getPreferences(context).edit()
                 .putString(KEY_SELECTED_THEME, themeId)
                 .commit();
+        if (saved) {
+            cachedSelectedTheme = themeId;
+        }
+        return saved;
     }
 
     private static SharedPreferences getPreferences(Context context) {
