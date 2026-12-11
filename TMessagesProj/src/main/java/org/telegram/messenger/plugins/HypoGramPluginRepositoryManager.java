@@ -23,7 +23,7 @@ import java.util.TreeSet;
 
 /**
  * HTTPS-only plugin catalog and package downloader.
- * Catalog hashes provide transport/content integrity only; they are not publisher signatures.
+ * Catalog hashes provide content integrity; pinned RSA keys authenticate package publishers.
  */
 public final class HypoGramPluginRepositoryManager {
 
