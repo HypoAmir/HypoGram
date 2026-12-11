@@ -8,10 +8,12 @@ import android.content.Intent;
 import android.net.Uri;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
+import android.text.InputType;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Switch;
+import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -19,6 +21,7 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.R;
 import org.telegram.messenger.plugins.HypoGramPluginManager;
 import org.telegram.messenger.plugins.HypoGramPythonRuntime;
+import org.telegram.messenger.plugins.HypoGramPluginRepositoryManager;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
@@ -81,7 +84,17 @@ public class HypoGramPluginsActivity extends BaseFragment {
         TextView importButton = makeButton(context, "＋  Install plugin from ZIP");
         importButton.setOnClickListener(v -> openArchivePicker());
         content.addView(importButton, LayoutHelper.createLinear(
-                LayoutHelper.MATCH_PARENT, dp(52), 0, 0, 0, 0, 0, 16));
+                LayoutHelper.MATCH_PARENT, dp(52), 0, 0, 0, 0, 0, 9));
+
+        TextView repositoryButton = makeButton(context, "Browse plugin repositories");
+        repositoryButton.setOnClickListener(v -> showSavedRepositories(context));
+        content.addView(repositoryButton, LayoutHelper.createLinear(
+                LayoutHelper.MATCH_PARENT, dp(48), 0, 0, 0, 0, 0, 9));
+
+        TextView urlButton = makeButton(context, "Install from HTTPS link");
+        urlButton.setOnClickListener(v -> showDirectUrlDialog(context));
+        content.addView(urlButton, LayoutHelper.createLinear(
+                LayoutHelper.MATCH_PARENT, dp(48), 0, 0, 0, 0, 0, 16));
 
         TextView section = new TextView(context);
         section.setText("INSTALLED PLUGINS");
@@ -153,39 +166,7 @@ public class HypoGramPluginsActivity extends BaseFragment {
         enabled.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
         enabled.setChecked(plugin.isEnabled(context));
         top.addView(enabled, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 12, 0, 0, 0));
-        enabled.setOnCheckedChangeListener((button, checked) -> {
-            if (busy) {
-                return;
-            }
-            busy = true;
-            enabled.setEnabled(false);
-            new Thread(() -> {
-                Exception failure = null;
-                try {
-                    if (checked) {
-                        HypoGramPythonRuntime.loadPlugin(context, plugin);
-                    } else {
-                        HypoGramPythonRuntime.unloadPlugin(context, plugin.id);
-                    }
-                    HypoGramPluginManager.setEnabled(context, plugin.id, checked);
-                } catch (Exception e) {
-                    failure = e;
-                }
-                Exception result = failure;
-                AndroidUtilities.runOnUIThread(() -> {
-                    busy = false;
-                    if (result != null) {
-                        enabled.setOnCheckedChangeListener(null);
-                        enabled.setChecked(!checked);
-                        enabled.setOnCheckedChangeListener((buttonView, value) -> togglePlugin(context, plugin, enabled, value));
-                        Toast.makeText(context, "Plugin action failed: " + result.getMessage(), Toast.LENGTH_LONG).show();
-                    } else {
-                        Toast.makeText(context, checked ? "Plugin enabled" : "Plugin disabled", Toast.LENGTH_SHORT).show();
-                        rebuild(context);
-                    }
-                });
-            }, "HypoGramPluginLifecycle").start();
-        });
+        enabled.setOnCheckedChangeListener((button, checked) -> togglePlugin(context, plugin, enabled, checked));
 
         if (!plugin.permissions.isEmpty()) {
             TextView permissions = new TextView(context);
