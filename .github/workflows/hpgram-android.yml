@@ -1,6 +1,9 @@
 name: HPGram Android debug build
 
 on:
+  push:
+    branches:
+      - hpgram/development
   workflow_dispatch:
 
 permissions:
@@ -15,16 +18,6 @@ jobs:
     name: Build HPGram Android APK
     runs-on: ubuntu-latest
     steps:
-      - name: Check required Telegram API credentials
-        env:
-          HPGRAM_API_ID: ${{ secrets.HPGRAM_API_ID }}
-          HPGRAM_API_HASH: ${{ secrets.HPGRAM_API_HASH }}
-        run: |
-          if [ -z "$HPGRAM_API_ID" ] || [ -z "$HPGRAM_API_HASH" ]; then
-            echo "::error::Add repository Actions secrets HPGRAM_API_ID and HPGRAM_API_HASH before building."
-            exit 1
-          fi
-
       - name: Checkout HPGram and submodules
         uses: actions/checkout@v4
         with:
@@ -51,8 +44,8 @@ jobs:
         run: |
           {
             echo "sdk.dir=$ANDROID_HOME"
-            echo "HPGRAM_API_ID=$HPGRAM_API_ID"
-            echo "HPGRAM_API_HASH=$HPGRAM_API_HASH"
+            echo "HPGRAM_API_ID=${HPGRAM_API_ID:-0}"
+            echo "HPGRAM_API_HASH=${HPGRAM_API_HASH:-}"
           } > local.properties
 
       - name: Set up Gradle
@@ -61,7 +54,8 @@ jobs:
       - name: Build debug APK
         run: ./gradlew :TMessagesProj_App:assembleAfatDebug --no-daemon --stacktrace
 
-      - name: Upload debug APK
+      - name: Upload debug APK (only when API credentials are configured)
+        if: ${{ secrets.HPGRAM_API_ID != '' && secrets.HPGRAM_API_HASH != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: HPGram-Android-debug
