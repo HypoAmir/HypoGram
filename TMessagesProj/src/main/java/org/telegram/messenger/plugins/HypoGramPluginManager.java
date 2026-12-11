@@ -1,0 +1,286 @@
+package org.telegram.messenger.plugins;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.BufferedInputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+
+/**
+ * Local plugin package storage and lifecycle metadata.
+ *
+ * Packages are treated as untrusted executable code. Installation validates the
+ * archive structure and manifest, but does not sandbox Python code or verify a
+ * publisher signature. The UI must keep that distinction visible to users.
+ */
+public final class HypoGramPluginManager {
+
+    public static final String MANIFEST_FILE = "hypogram.plugin.json";
+    public static final int PLUGIN_API_VERSION = 1;
+    private static final String PREFS = "hypogram_plugins";
+    private static final String KEY_ENABLED = "enabled_";
+    private static final Pattern ID_PATTERN = Pattern.compile("[a-z0-9][a-z0-9_-]{1,63}");
+    private static final int MAX_FILES = 256;
+    private static final long MAX_TOTAL_BYTES = 20L * 1024L * 1024L;
+    private static final long MAX_FILE_BYTES = 5L * 1024L * 1024L;
+
+    private HypoGramPluginManager() {
+    }
+
+    public static final class PluginInfo {
+        public final String id;
+        public final String name;
+        public final String version;
+        public final int apiVersion;
+        public final String entrypoint;
+        public final List<String> permissions;
+        public final File directory;
+
+        PluginInfo(String id, String name, String version, int apiVersion,
+                   String entrypoint, List<String> permissions, File directory) {
+            this.id = id;
+            this.name = name;
+            this.version = version;
+            this.apiVersion = apiVersion;
+            this.entrypoint = entrypoint;
+            this.permissions = Collections.unmodifiableList(new ArrayList<>(permissions));
+            this.directory = directory;
+        }
+
+        public boolean isEnabled(Context context) {
+            return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    .getBoolean(KEY_ENABLED + id, false);
+        }
+    }
+
+    public static PluginInfo install(Context context, InputStream input) throws IOException, JSONException {
+        if (context == null || input == null) {
+            throw new IllegalArgumentException("Context and plugin archive are required");
+        }
+        File root = getPluginRoot(context);
+        if (!root.exists() && !root.mkdirs()) {
+            throw new IOException("Unable to create plugin directory");
+        }
+        File staging = new File(root, ".install-" + System.nanoTime());
+        if (!staging.mkdirs()) {
+            throw new IOException("Unable to create plugin staging directory");
+        }
+
+        boolean committed = false;
+        try {
+            extractArchive(input, staging);
+            File manifest = new File(staging, MANIFEST_FILE);
+            if (!manifest.isFile() || manifest.length() > 64 * 1024) {
+                throw new IOException("Plugin manifest is missing or too large");
+            }
+            PluginInfo parsed = parseManifest(readText(manifest), staging);
+            File entry = new File(staging, parsed.entrypoint);
+            if (!entry.isFile()) {
+                throw new IOException("Plugin entry point does not exist");
+            }
+
+            File destination = new File(root, parsed.id);
+            File backup = new File(root, ".backup-" + parsed.id);
+            deleteRecursively(backup);
+            if (destination.exists() && !destination.renameTo(backup)) {
+                throw new IOException("Unable to stage existing plugin version");
+            }
+            if (!staging.renameTo(destination)) {
+                if (backup.exists()) {
+                    backup.renameTo(destination);
+                }
+                throw new IOException("Unable to commit plugin package");
+            }
+            deleteRecursively(backup);
+            committed = true;
+            return readPlugin(destination);
+        } finally {
+            if (!committed) {
+                deleteRecursively(staging);
+            }
+        }
+    }
+
+    public static List<PluginInfo> getInstalled(Context context) {
+        File root = getPluginRoot(context);
+        File[] children = root.listFiles();
+        List<PluginInfo> result = new ArrayList<>();
+        if (children == null) {
+            return result;
+        }
+        for (File child : children) {
+            if (child.isDirectory() && !child.getName().startsWith(".")) {
+                try {
+                    result.add(readPlugin(child));
+                } catch (Exception ignored) {
+                    // Ignore incomplete or manually modified plugin directories.
+                }
+            }
+        }
+        return result;
+    }
+
+    public static void setEnabled(Context context, String id, boolean enabled) {
+        requireValidId(id);
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit().putBoolean(KEY_ENABLED + id, enabled).apply();
+    }
+
+    public static boolean remove(Context context, String id) {
+        requireValidId(id);
+        File target = new File(getPluginRoot(context), id);
+        boolean removed = !target.exists() || deleteRecursively(target);
+        if (removed) {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    .edit().remove(KEY_ENABLED + id).apply();
+        }
+        return removed;
+    }
+
+    public static File getPluginRoot(Context context) {
+        return new File(context.getFilesDir(), "hypogram/plugins");
+    }
+
+    public static PluginInfo readPlugin(File directory) throws IOException, JSONException {
+        File manifest = new File(directory, MANIFEST_FILE);
+        if (!manifest.isFile() || manifest.length() > 64 * 1024) {
+            throw new IOException("Invalid plugin manifest");
+        }
+        return parseManifest(readText(manifest), directory);
+    }
+
+    private static PluginInfo parseManifest(String json, File directory) throws JSONException, IOException {
+        JSONObject object = new JSONObject(json);
+        String id = object.optString("id", "").toLowerCase(Locale.US);
+        String name = object.optString("name", "").trim();
+        String version = object.optString("version", "").trim();
+        String entrypoint = object.optString("entrypoint", "").trim();
+        int apiVersion = object.optInt("api_version", -1);
+        requireValidId(id);
+        if (name.isEmpty() || name.length() > 80 || version.isEmpty() || version.length() > 40) {
+            throw new IOException("Plugin name or version is invalid");
+        }
+        if (apiVersion != PLUGIN_API_VERSION) {
+            throw new IOException("Incompatible HypoGram plugin API: " + apiVersion);
+        }
+        if (entrypoint.isEmpty() || entrypoint.startsWith("/") || entrypoint.contains("\\")
+                || entrypoint.contains(":") || entrypoint.contains("..")
+                || !entrypoint.endsWith(".py")) {
+            throw new IOException("Unsafe plugin entry point");
+        }
+        JSONArray array = object.optJSONArray("permissions");
+        List<String> permissions = new ArrayList<>();
+        if (array != null) {
+            if (array.length() > 32) {
+                throw new IOException("Too many plugin permissions");
+            }
+            for (int i = 0; i < array.length(); i++) {
+                String permission = array.optString(i, "");
+                if (!permission.matches("[a-z][a-z0-9_.-]{0,63}")) {
+                    throw new IOException("Invalid plugin permission");
+                }
+                permissions.add(permission);
+            }
+        }
+        return new PluginInfo(id, name, version, apiVersion, entrypoint, permissions, directory);
+    }
+
+    private static void extractArchive(InputStream input, File staging) throws IOException {
+        byte[] buffer = new byte[8192];
+        long totalBytes = 0;
+        int fileCount = 0;
+        try (ZipInputStream zip = new ZipInputStream(new BufferedInputStream(input))) {
+            ZipEntry entry;
+            while ((entry = zip.getNextEntry()) != null) {
+                if (++fileCount > MAX_FILES) {
+                    throw new IOException("Plugin archive contains too many files");
+                }
+                String name = entry.getName();
+                if (name == null || name.isEmpty() || name.startsWith("/")
+                        || name.contains("\\") || name.contains(":")) {
+                    throw new IOException("Unsafe archive path");
+                }
+                File output = new File(staging, name);
+                String rootPath = staging.getCanonicalPath() + File.separator;
+                String outputPath = output.getCanonicalPath();
+                if (!outputPath.startsWith(rootPath)) {
+                    throw new IOException("Archive path escapes plugin directory");
+                }
+                if (entry.isDirectory()) {
+                    if (!output.exists() && !output.mkdirs()) {
+                        throw new IOException("Unable to create plugin folder");
+                    }
+                    zip.closeEntry();
+                    continue;
+                }
+                File parent = output.getParentFile();
+                if (parent != null && !parent.exists() && !parent.mkdirs()) {
+                    throw new IOException("Unable to create plugin folder");
+                }
+                long written = 0;
+                try (FileOutputStream stream = new FileOutputStream(output)) {
+                    int count;
+                    while ((count = zip.read(buffer)) != -1) {
+                        written += count;
+                        totalBytes += count;
+                        if (written > MAX_FILE_BYTES || totalBytes > MAX_TOTAL_BYTES) {
+                            throw new IOException("Plugin archive exceeds size limits");
+                        }
+                        stream.write(buffer, 0, count);
+                    }
+                }
+                zip.closeEntry();
+            }
+        }
+    }
+
+    private static String readText(File file) throws IOException {
+        byte[] bytes = new byte[(int) file.length()];
+        try (FileInputStream input = new FileInputStream(file)) {
+            int offset = 0;
+            while (offset < bytes.length) {
+                int count = input.read(bytes, offset, bytes.length - offset);
+                if (count < 0) {
+                    throw new IOException("Unexpected end of manifest");
+                }
+                offset += count;
+            }
+        }
+        return new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    private static void requireValidId(String id) {
+        if (id == null || !ID_PATTERN.matcher(id).matches()) {
+            throw new IllegalArgumentException("Invalid plugin ID");
+        }
+    }
+
+    private static boolean deleteRecursively(File file) {
+        if (file.isDirectory()) {
+            File[] children = file.listFiles();
+            if (children != null) {
+                for (File child : children) {
+                    if (!deleteRecursively(child)) {
+                        return false;
+                    }
+                }
+            }
+        }
+        return !file.exists() || file.delete();
+    }
+}
