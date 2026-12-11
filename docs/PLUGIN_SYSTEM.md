@@ -76,7 +76,7 @@ For Telegram channels, download the plugin ZIP from the channel and use the docu
 
 Python plugins execute inside the HypoGram app process. The permission list is currently descriptive metadata, not an OS-enforced sandbox. A plugin may be able to access any app-process API exposed to Python. Do not install code from untrusted publishers. Direct URL packages are explicitly unverified; repository hashes do not authenticate the publisher.
 
-The current SDK provides lifecycle callbacks and a JSON event hook bridge. It does not yet expose Telegram account/message APIs or an exteraGram compatibility adapter. exteraGram plugins are therefore not guaranteed to run unchanged.
+The current SDK provides lifecycle callbacks, plugin-owned event registration with register_hook/unregister_hook, and a JSON event hook bridge. The first app event is app.initialized. It does not yet expose Telegram account/message APIs or an exteraGram compatibility adapter. exteraGram plugins are therefore not guaranteed to run unchanged.
 
 ## Implementation status
 
@@ -87,7 +87,7 @@ The current SDK provides lifecycle callbacks and a JSON event hook bridge. It do
 - [x] HTTPS catalog support and SHA-256 checked downloads.
 - [x] Settings UI for local ZIPs, direct links, repositories, and lifecycle.
 - [x] Restore enabled plugins after app initialization.
-- [x] Python lifecycle SDK and JSON event dispatch.
+- [x] Python lifecycle SDK, plugin-owned hook registration, and JSON event dispatch.
 - [ ] Enforced per-plugin permissions and process isolation.
 - [ ] Signed publisher/catalog trust roots.
 - [ ] Telegram-native channel browser and exteraGram compatibility adapter.
