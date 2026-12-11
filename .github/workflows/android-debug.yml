@@ -1,10 +1,10 @@
-name: HPGram Android Debug APK
+name: HypoGram Android Debug APK
 
 on:
   workflow_dispatch:
   push:
     branches:
-      - hpgram/development
+      - hypogram/development
     paths:
       - '**.gradle'
       - '**.gradle.kts'
@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: hpgram-android-debug-${{ github.ref }}
+  group: hypogram-android-debug-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -28,7 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - name: Checkout HPGram and submodules
+      - name: Checkout HypoGram and submodules
         uses: actions/checkout@v4
         with:
           submodules: recursive
@@ -52,18 +52,18 @@ jobs:
             "cmake;3.22.1"
           yes | sdkmanager --licenses
 
-      - name: Configure HPGram API credentials
+      - name: Configure HypoGram API credentials
         env:
-          HPGRAM_API_ID: ${{ secrets.HPGRAM_API_ID }}
-          HPGRAM_API_HASH: ${{ secrets.HPGRAM_API_HASH }}
+          HYPOGRAM_API_ID: ${{ secrets.HYPOGRAM_API_ID }}
+          HYPOGRAM_API_HASH: ${{ secrets.HYPOGRAM_API_HASH }}
         run: |
           {
             echo "sdk.dir=$ANDROID_SDK_ROOT"
-            if [ -n "$HPGRAM_API_ID" ]; then
-              echo "HPGRAM_API_ID=$HPGRAM_API_ID"
+            if [ -n "$HYPOGRAM_API_ID" ]; then
+              echo "HYPOGRAM_API_ID=$HYPOGRAM_API_ID"
             fi
-            if [ -n "$HPGRAM_API_HASH" ]; then
-              echo "HPGRAM_API_HASH=$HPGRAM_API_HASH"
+            if [ -n "$HYPOGRAM_API_HASH" ]; then
+              echo "HYPOGRAM_API_HASH=$HYPOGRAM_API_HASH"
             fi
           } > local.properties
 
@@ -74,7 +74,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: HPGram-debug-APK
+          name: HypoGram-debug-APK
           path: TMessagesProj_App/build/outputs/apk/afat/debug/*.apk
           if-no-files-found: error
           retention-days: 14
