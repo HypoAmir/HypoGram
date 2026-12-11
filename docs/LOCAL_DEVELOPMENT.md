@@ -21,7 +21,7 @@ The current application ID is `com.hypoamir.hpgram`. Debug builds append `.beta`
 
 ## Firebase and signing
 
-Firebase processing is skipped when no project-specific `google-services.json` is present, so a compile-only debug build can be prepared before Firebase setup. For push notifications and other Firebase-backed features, register the exact HPGram application IDs and add your own configuration file under the relevant Android module. The file is ignored by Git; never reuse the upstream Telegram Firebase configuration.
+Firebase processing is skipped when no project-specific `google-services.json` is present, so a compile-only debug build can be prepared before Firebase setup. For push notifications and other Firebase-backed features, register the exact HPGram application IDs and add your own `google-services.json` to `TMessagesProj_App/` for the HPGram application module. The file is ignored by Git; never reuse the upstream Telegram Firebase configuration.
 
 The repository's GitHub Actions workflow is manual (`workflow_dispatch`). Before running it, add these repository Actions secrets under **Settings → Secrets and variables → Actions**:
 
