@@ -1,3 +1,4 @@
+import json
 import os
 import sys
 import tempfile
@@ -41,6 +42,18 @@ class PluginRuntimeTests(unittest.TestCase):
         self.assertEqual(runtime.unload_plugin("sample_plugin"), "unloaded")
         self.assertNotIn("sample_plugin", runtime._loaded_plugins)
         self.assertNotIn("app.initialized", runtime._hooks)
+
+    def test_legacy_metadata_inspection_does_not_execute_source(self):
+        source = (
+            '__id__ = "legacy_import"\\n'
+            '__name__ = "Legacy Import"\\n'
+            '__version__ = "2.0"\\n'
+            'raise RuntimeError("must not execute during inspection")\\n'
+        )
+        manifest = json.loads(runtime.inspect_legacy_plugin(source))
+        self.assertEqual(manifest["id"], "legacy_import")
+        self.assertEqual(manifest["name"], "Legacy Import")
+        self.assertEqual(manifest["entrypoint"], "plugin.py")
 
     def test_exteragram_base_plugin_lifecycle_adapter(self):
         with open(self.entry, "w", encoding="utf-8") as file:
