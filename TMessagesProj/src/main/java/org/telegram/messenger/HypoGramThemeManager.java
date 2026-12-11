@@ -24,6 +24,9 @@ public final class HypoGramThemeManager {
 
     private static final String PREFS_NAME = "hypogram_theme_settings";
     private static final String KEY_SELECTED_THEME = "selected_theme";
+    private static final String KEY_PREVIOUS_GLASS_FLAGS = "previous_glass_flags";
+    private static final String KEY_HAS_PREVIOUS_GLASS_FLAGS = "has_previous_glass_flags";
+    private static final int GLASS_FLAGS = LiteMode.FLAG_CHAT_BLUR | LiteMode.FLAG_LIQUID_GLASS;
     public static final String DEFAULT_THEME = MINIMAL_DARK;
     private static volatile String cachedSelectedTheme;
 
@@ -87,11 +90,30 @@ public final class HypoGramThemeManager {
         if (!isValidTheme(themeId)) {
             return false;
         }
-        boolean saved = getPreferences(context).edit()
+        SharedPreferences preferences = getPreferences(context);
+        String previousTheme = getSelectedTheme(context);
+        boolean saved = preferences.edit()
                 .putString(KEY_SELECTED_THEME, themeId)
                 .commit();
         if (saved) {
             cachedSelectedTheme = themeId;
+            if (LIQUID_GLASS.equals(themeId) && !LIQUID_GLASS.equals(previousTheme)) {
+                int currentFlags = LiteMode.getValue(true);
+                preferences.edit()
+                        .putInt(KEY_PREVIOUS_GLASS_FLAGS, currentFlags & GLASS_FLAGS)
+                        .putBoolean(KEY_HAS_PREVIOUS_GLASS_FLAGS, true)
+                        .apply();
+                LiteMode.setAllFlags(currentFlags | GLASS_FLAGS);
+            } else if (!LIQUID_GLASS.equals(themeId) && LIQUID_GLASS.equals(previousTheme)
+                    && preferences.getBoolean(KEY_HAS_PREVIOUS_GLASS_FLAGS, false)) {
+                int currentFlags = LiteMode.getValue(true);
+                int previousGlassFlags = preferences.getInt(KEY_PREVIOUS_GLASS_FLAGS, 0);
+                LiteMode.setAllFlags((currentFlags & ~GLASS_FLAGS) | previousGlassFlags);
+                preferences.edit()
+                        .remove(KEY_PREVIOUS_GLASS_FLAGS)
+                        .remove(KEY_HAS_PREVIOUS_GLASS_FLAGS)
+                        .apply();
+            }
         }
         return saved;
     }
