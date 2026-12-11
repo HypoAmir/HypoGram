@@ -178,6 +178,9 @@ telegramApp {
 }
 
 // Apply Firebase processing only when this app module has its own configuration.
-if (file('google-services.json').exists()) {
+// The upstream Telegram Firebase configuration does not contain HypoGram's package IDs.
+// Keep Firebase processing enabled for developers who provide a matching local config,
+// but allow CI/community builds to compile without borrowing Telegram's Firebase identity.
+if (file('google-services.json').exists() && !project.hasProperty('hypogramSkipGoogleServices')) {
     apply plugin: 'com.google.gms.google-services'
 }
