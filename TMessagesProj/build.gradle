@@ -156,9 +156,9 @@ android {
     }
 
     defaultConfig {
-        // HPGram credentials are supplied through the developer's ignored local.properties.
-        buildConfigField "int", "HPGRAM_API_ID", getProps("HPGRAM_API_ID") ?: "0"
-        buildConfigField "String", "HPGRAM_API_HASH", "\"${getProps("HPGRAM_API_HASH") ?: ""}\""
+        // HypoGram credentials are supplied through the developer's ignored local.properties.
+        buildConfigField "int", "HYPOGRAM_API_ID", getProps("HYPOGRAM_API_ID") ?: "0"
+        buildConfigField "String", "HYPOGRAM_API_HASH", "\"${getProps("HYPOGRAM_API_HASH") ?: ""}\""
 
         minSdk 23
 
