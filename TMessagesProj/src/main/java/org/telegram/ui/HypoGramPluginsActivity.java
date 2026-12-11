@@ -244,6 +244,14 @@ public class HypoGramPluginsActivity extends BaseFragment {
     }
 
     private void togglePlugin(Context context, HypoGramPluginManager.PluginInfo plugin, Switch control, boolean enabled) {
+        if (HypoGramPluginManager.isSafeMode(context)) {
+            HypoGramPluginManager.setEnabled(context, plugin.id, enabled);
+            rebuild(context);
+            Toast.makeText(context, enabled
+                    ? "Saved as enabled; Safe mode is blocking plugin execution"
+                    : "Plugin disabled", Toast.LENGTH_LONG).show();
+            return;
+        }
         if (busy) {
             return;
         }
