@@ -26,10 +26,10 @@ public class BuildVars {
     public static boolean NO_SCOPED_STORAGE = Build.VERSION.SDK_INT <= 29;
     public static String BUILD_VERSION_STRING = BuildConfig.BUILD_VERSION_STRING;
 
-    // HPGram uses developer-supplied Telegram API credentials.
+    // HypoGram uses developer-supplied Telegram API credentials.
     // Empty defaults prevent accidental use of upstream Telegram credentials.
-    public static int APP_ID = BuildConfig.HPGRAM_API_ID;
-    public static String APP_HASH = BuildConfig.HPGRAM_API_HASH;
+    public static int APP_ID = BuildConfig.HYPOGRAM_API_ID;
+    public static String APP_HASH = BuildConfig.HYPOGRAM_API_HASH;
 
     // SafetyNet key for Google Identity SDK, set it to empty to disable
     public static String SAFETYNET_KEY = "";
@@ -96,6 +96,6 @@ public class BuildVars {
     }
 
     public static String getSmsHash() {
-        return ""; // HPGram must configure its own SMS app hash before enabling automatic SMS verification.
+        return ""; // HypoGram must configure its own SMS app hash before enabling automatic SMS verification.
     }
 }
