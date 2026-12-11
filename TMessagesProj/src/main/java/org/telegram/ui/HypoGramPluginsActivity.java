@@ -351,8 +351,27 @@ public class HypoGramPluginsActivity extends BaseFragment {
                 .setTitle("Install " + candidate.name + "?")
                 .setMessage("Version " + candidate.version + "\nSHA-256 will be checked against the catalog. This does not prove who published the code. The plugin will remain disabled after installation.")
                 .setNegativeButton("Cancel", null)
-                .setPositiveButton("Install", (dialog, which) -> installRemote(context, candidate.downloadUrl, candidate.sha256))
+                .setPositiveButton("Install", (dialog, which) -> installRemote(context, candidate))
                 .show();
+    }
+
+    private void installRemote(Context context, HypoGramPluginRepositoryManager.Candidate candidate) {
+        Toast.makeText(context, "Downloading plugin…", Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            String message;
+            try {
+                HypoGramPluginManager.PluginInfo plugin =
+                        HypoGramPluginRepositoryManager.downloadAndInstall(context, candidate);
+                message = "Installed " + plugin.name + ". It remains disabled.";
+            } catch (Exception e) {
+                message = "Download failed: " + e.getMessage();
+            }
+            String result = message;
+            AndroidUtilities.runOnUIThread(() -> {
+                rebuild(context);
+                Toast.makeText(context, result, Toast.LENGTH_LONG).show();
+            });
+        }, "HypoGramPluginDownload").start();
     }
 
     private void installRemote(Context context, String url, String sha256) {
