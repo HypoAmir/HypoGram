@@ -1,4 +1,4 @@
-# HPGram theme system — implementation contract
+# HypoGram theme system — implementation contract
 
 ## Goal
 
