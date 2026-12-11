@@ -21,7 +21,14 @@ The current application ID is `com.hypoamir.hpgram`. Debug builds append `.beta`
 
 ## Firebase and signing
 
-Place project-specific `google-services.json` where the Android Gradle plugin expects it. It is ignored by Git. Keep private signing keys and passwords outside source control; use encrypted repository secrets for CI.
+Firebase processing is skipped when no project-specific `google-services.json` is present, so a compile-only debug build can be prepared before Firebase setup. For push notifications and other Firebase-backed features, register the exact HPGram application IDs and add your own configuration file under the relevant Android module. The file is ignored by Git; never reuse the upstream Telegram Firebase configuration.
+
+The repository's GitHub Actions workflow is manual (`workflow_dispatch`). Before running it, add these repository Actions secrets under **Settings → Secrets and variables → Actions**:
+
+- `HPGRAM_API_ID`
+- `HPGRAM_API_HASH`
+
+Then open **Actions → HPGram Android debug build → Run workflow**. The workflow checks that both secrets exist, checks out submodules, installs the pinned Android SDK/NDK/CMake versions, and uploads the debug APK as an artifact. Do not paste the API hash into source files, commits, or chat.
 
 ## Before publishing
 
