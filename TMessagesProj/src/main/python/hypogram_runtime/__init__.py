@@ -75,7 +75,20 @@ def load_plugin(plugin_id, plugin_directory, entrypoint, granted_permissions=Non
         spec.loader.exec_module(module)
         plugin_class = getattr(module, "Plugin", None)
         if plugin_class is None:
-            raise TypeError("Plugin entry point must define a Plugin class")
+            try:
+                from base_plugin import BasePlugin
+                for candidate in module.__dict__.values():
+                    if isinstance(candidate, type) and candidate is not BasePlugin:
+                        try:
+                            if issubclass(candidate, BasePlugin):
+                                plugin_class = candidate
+                                break
+                        except TypeError:
+                            pass
+            except ImportError:
+                pass
+        if plugin_class is None:
+            raise TypeError("Plugin entry point must define Plugin or a BasePlugin subclass")
         instance = plugin_class()
         callback = getattr(instance, "on_load", None)
         if callable(callback):
