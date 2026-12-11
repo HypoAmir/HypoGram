@@ -119,8 +119,8 @@ public final class HypoGramPluginRepositoryManager {
                                                                                  String expectedSha256,
                                                                                  Candidate expected) throws Exception {
         String safeUrl = validateHttpsUrl(downloadUrl);
-        String expected = expectedSha256 == null ? "" : expectedSha256.toLowerCase(Locale.US);
-        if (!expected.isEmpty() && !expected.matches("[a-f0-9]{64}")) {
+        String expectedHash = expectedSha256 == null ? "" : expectedSha256.toLowerCase(Locale.US);
+        if (!expectedHash.isEmpty() && !expectedHash.matches("[a-f0-9]{64}")) {
             throw new IllegalArgumentException("Invalid SHA-256 value");
         }
         File temporary = File.createTempFile("hypogram-plugin-", ".zip", context.getCacheDir());
@@ -142,7 +142,7 @@ public final class HypoGramPluginRepositoryManager {
             }
             String actual = toHex(digest.digest());
             if (!expected.isEmpty() && !MessageDigest.isEqual(
-                    expected.getBytes(java.nio.charset.StandardCharsets.US_ASCII),
+                    expectedHash.getBytes(java.nio.charset.StandardCharsets.US_ASCII),
                     actual.getBytes(java.nio.charset.StandardCharsets.US_ASCII))) {
                 throw new SecurityException("Plugin package SHA-256 does not match the catalog");
             }
