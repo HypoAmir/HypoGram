@@ -5,7 +5,7 @@
 - Android minimum: API 24 (Android 7.0).
 - Embedded Python: 3.11 through Chaquopy 17.2.0.
 - Chaquopy is applied once to the shared :TMessagesProj Android library, so the Python runtime is packaged into application variants which consume that library.
-- Plugin Python executes in a dedicated Android `isolatedProcess` service with a separate UID and no app-declared runtime permissions. Plugin archives are passed over Binder as file descriptors; the sandbox does not read the app private plugin directory directly.
+- Plugin Python executes in a dedicated Android service process separate from the Telegram UI process. It shares the app UID and Android permissions because Chaquopy needs the app's private runtime storage. Plugin archives are passed over Binder as file descriptors, and Telegram client initialization is skipped in the runner process. This protects the UI process from many plugin crashes and blocking callbacks, but it is not an OS security sandbox.
 - Python starts lazily inside the isolated service when an enabled plugin is loaded.
 - Enabled plugins are restored on the app's initialization queue. A broken plugin is logged and skipped so it cannot block the rest of Telegram startup.
 
@@ -78,7 +78,7 @@ For Telegram channels, use Telegram's Share action on a plugin ZIP or `.py` file
 
 ## Security model and compatibility
 
-Python plugins execute in a dedicated Android isolated-process service, which runs under an isolated UID and does not receive HypoGram's app-declared runtime permissions. Plugin code is transferred through a read-only file descriptor and loaded from the package archive. The SDK also enforces user-granted event capabilities (`events.app`, `events.screen`, `events.chat`, and `events.custom`) before hook registration and dispatch. This is meaningful process and capability isolation, not a formally verified security sandbox: vulnerabilities in Android, Python, Chaquopy, or exposed APIs may still matter. Local ZIP/`.py` imports and direct HTTPS ZIP links are unsigned and should be treated as untrusted code.
+Python plugins execute in a dedicated service process separate from Telegram's UI process. The runner shares the app UID and Android permissions so Chaquopy can use its packaged runtime and private storage; therefore it is not an OS security sandbox and arbitrary plugin code must be trusted. It does protect the UI process from many plugin crashes and blocking callbacks. Plugin code is transferred through a read-only file descriptor. The SDK enforces user-granted event capabilities (`events.app`, `events.screen`, `events.chat`, and `events.custom`) before hook registration and dispatch. Local ZIP/`.py` imports and direct HTTPS ZIP links are unsigned and should be treated as untrusted code.
 
 The HypoGram SDK provides lifecycle callbacks, plugin-owned event registration with register_hook/unregister_hook, and a JSON event hook bridge. Events currently include `app.initialized`, `screen.resumed`, `screen.paused`, and `chat.screen_opened` (screen class only; no chat content or identifiers). The limited exteraGram import adapter supports `base_plugin.BasePlugin`, `HookResult`, `HookStrategy`, basic metadata, and data-only `ui.settings` descriptors. Legacy `on_plugin_load` / `on_plugin_unload` lifecycle names are mapped. Xposed/reflection hooks, request interception, outgoing-message hooks, Telegram client controllers, Android UI actions, and plugin settings persistence are deliberately unavailable and raise explicit errors. Many exteraGram plugins therefore will not run unchanged; this adapter is a compatibility starting point, not full API parity.
 
@@ -92,7 +92,7 @@ The HypoGram SDK provides lifecycle callbacks, plugin-owned event registration w
 - [x] Settings UI for local ZIPs, direct links, repositories, and lifecycle.
 - [x] Restore enabled plugins after app initialization.
 - [x] Immediate Safe Mode with runtime unload and restore.
-- [x] Isolated-process execution via Binder and read-only package file descriptors.
+- [x] Dedicated plugin runner process via Binder and read-only package file descriptors (same app UID; not an OS security sandbox).
 - [x] User-granted event capabilities enforced by the Python SDK.
 - [x] RSA publisher signatures with per-repository pinned public keys.
 - [x] exteraGram lifecycle/import compatibility layer with explicit unsupported API errors.
