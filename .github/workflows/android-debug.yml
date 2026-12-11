@@ -15,10 +15,16 @@ on:
       - 'TMessagesProj_Modules/**'
       - 'tests/**'
       - 'examples/**'
+      - 'tools/**'
+      - 'docs/**'
       - '.github/workflows/android-debug.yml'
 
 permissions:
   contents: read
+
+concurrency:
+  group: hypogram-android-debug-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
