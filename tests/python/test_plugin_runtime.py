@@ -2,6 +2,7 @@ import os
 import sys
 import tempfile
 import unittest
+import zipfile
 
 sys.path.insert(0, os.path.abspath("TMessagesProj/src/main/python"))
 
@@ -52,6 +53,28 @@ class PluginRuntimeTests(unittest.TestCase):
         self.assertEqual(runtime.load_plugin("legacy_plugin", self.root, "plugin.py", []), "loaded")
         instance = runtime._loaded_plugins["legacy_plugin"][2]
         self.assertTrue(instance.loaded)
+
+    def test_hook_requires_explicit_capability(self):
+        with open(self.entry, "w", encoding="utf-8") as file:
+            file.write(
+                "from hypogram_sdk import BasePlugin, register_hook\\n"
+                "class Plugin(BasePlugin):\\n"
+                "    def on_load(self):\\n"
+                "        register_hook('app.initialized', lambda payload: None)\\n"
+            )
+        with self.assertRaises(PermissionError):
+            runtime.load_plugin("denied_plugin", self.root, "plugin.py", [])
+
+    def test_load_plugin_from_archive_descriptor_path(self):
+        archive = os.path.join(self.root, "package.zip")
+        with zipfile.ZipFile(archive, "w") as package:
+            package.writestr("plugin.py",
+                "from hypogram_sdk import BasePlugin\\n"
+                "class Plugin(BasePlugin):\\n"
+                "    def on_load(self):\\n"
+                "        self.loaded = True\\n")
+        self.assertEqual(runtime.load_plugin_archive("zip_plugin", archive, "plugin.py", []), "loaded")
+        self.assertTrue(runtime._loaded_plugins["zip_plugin"][2].loaded)
 
     def test_rejects_path_escape(self):
         with self.assertRaises(ValueError):
