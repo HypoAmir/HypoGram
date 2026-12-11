@@ -18,7 +18,7 @@ HypoGram is an unofficial Android client fork based on the Telegram Android sour
 3. Preserve upstream functionality and make changes in small, reviewable commits.
 4. Keep HypoGram branding and application identifiers distinct from Telegram's official app.
 5. Never commit API credentials, Firebase configuration, signing keys, or passwords. Supply developer-local configuration through documented ignored files or CI secrets.
-6. Before publishing builds, obtain an HypoGram-specific Telegram API ID/hash and configure Firebase and signing credentials as required.
+6. Before publishing builds, obtain a HypoGram-specific Telegram API ID/hash and configure Firebase and signing credentials as required.
 7. Respect the upstream licenses and publish the corresponding source for distributed modified builds. Keep required notices and attribution.
 
 ## Development phases
@@ -52,4 +52,4 @@ HypoGram is an unofficial Android client fork based on the Telegram Android sour
 
 ## Current status
 
-Repository bootstrap is in progress. The `hypogram/development` branch contains HypoGram display-name strings, the `com.hypoamir.hypogram` application ID, local-only API credential wiring, and setup documentation. Upstream-only SafetyNet, Google OAuth, Huawei store, passkey, and FPNV settings have been cleared/disabled in `BuildVars`; the upstream Telegram Firebase configuration was removed and Google Services processing is now limited to an optional app-module configuration. A GitHub Actions workflow now attempts a debug compile on pushes to this branch and can upload an APK when API secrets are configured. The first workflow run failed before any build job was reported; a workflow correction has been committed, but a successful rerun/build is not yet confirmed. No verified APK exists and no custom theme UI has been implemented yet.
+Repository bootstrap is in progress. The `hpgram/development` branch contains HypoGram display-name strings, the `com.hypoamir.hypogram` application ID, local-only API credential wiring, and setup documentation. Upstream-only SafetyNet, Google OAuth, Huawei store, passkey, and FPNV settings have been cleared/disabled in `BuildVars`; the upstream Telegram Firebase configuration was removed and Google Services processing is now limited to an optional app-module configuration. A GitHub Actions workflow now attempts a debug compile on pushes to this branch and can upload an APK when API secrets are configured. The first workflow run failed before any build job was reported; a workflow correction has been committed, but a successful rerun/build is not yet confirmed. No verified APK exists and no custom theme UI has been implemented yet.
