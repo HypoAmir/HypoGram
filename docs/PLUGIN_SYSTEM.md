@@ -6,7 +6,7 @@
 - Embedded Python: 3.11 through Chaquopy 17.2.0.
 - Chaquopy is applied once to the shared :TMessagesProj Android library, so the Python runtime is packaged into application variants which consume that library.
 - Plugin Python executes in a dedicated Android service process separate from the Telegram UI process. It shares the app UID and Android permissions because Chaquopy needs the app's private runtime storage. Plugin archives are passed over Binder as file descriptors, and Telegram client initialization is skipped in the runner process. This protects the UI process from many plugin crashes and blocking callbacks, but it is not an OS security sandbox.
-- Python starts lazily inside the isolated service when an enabled plugin is loaded.
+- Python starts lazily inside the plugin runner service when an enabled plugin is loaded.
 - Enabled plugins are restored on the app's initialization queue. A broken plugin is logged and skipped so it cannot block the rest of Telegram startup.
 
 ## Package format
@@ -102,7 +102,7 @@ The HypoGram SDK provides lifecycle callbacks, plugin-owned event registration w
 - [x] Python lifecycle SDK, plugin-owned hook registration, and JSON event dispatch.
 - [ ] Full exteraGram Xposed/request/message/UI API compatibility.
 - [ ] Telegram-native in-app channel browser (share/import is supported).
-- [ ] Formal security audit of the isolated Python sandbox and Chaquopy service.
+- [ ] Formal security audit of the plugin runner process and capability model.
 - [ ] More granular Telegram UI hooks.
 
 The manager is an initial executable plugin framework, not a sandbox. Build and runtime verification must pass before treating the feature as production-ready.
