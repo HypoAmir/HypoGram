@@ -379,9 +379,17 @@ public class HypoGramPluginsActivity extends BaseFragment {
                     return;
                 }
                 String[] labels = new String[result.size()];
+                List<HypoGramPluginManager.PluginInfo> installed = HypoGramPluginManager.getInstalled(context);
                 for (int i = 0; i < result.size(); i++) {
                     HypoGramPluginRepositoryManager.Candidate item = result.get(i);
-                    labels[i] = item.name + "  ·  " + item.version + "  ·  API " + item.apiVersion;
+                    String state = "Install";
+                    for (HypoGramPluginManager.PluginInfo current : installed) {
+                        if (current.id.equals(item.id)) {
+                            state = current.version.equals(item.version) ? "Installed" : "Update available";
+                            break;
+                        }
+                    }
+                    labels[i] = item.name + "  ·  " + item.version + "  ·  " + state;
                 }
                 new AlertDialog.Builder(context)
                         .setTitle("Available plugins")
@@ -398,7 +406,7 @@ public class HypoGramPluginsActivity extends BaseFragment {
             return;
         }
         new AlertDialog.Builder(context)
-                .setTitle("Install " + candidate.name + "?")
+                .setTitle("Install / update " + candidate.name + "?")
                 .setMessage("Version " + candidate.version + "\nSHA-256 will be checked against the catalog. This does not prove who published the code. The plugin will remain disabled after installation.")
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Install", (dialog, which) -> installRemote(context, candidate))
