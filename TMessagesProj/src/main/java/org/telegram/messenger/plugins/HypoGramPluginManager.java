@@ -300,7 +300,7 @@ public final class HypoGramPluginManager {
                     throw new IOException("Plugin archive contains too many files");
                 }
                 String name = entry.getName();
-                if (name == null || name.isEmpty() || name.startsWith("/")
+                if (name == null || name.isEmpty() || name.length() > 240 || name.startsWith("/")
                         || name.contains("\\") || name.contains(":")) {
                     throw new IOException("Unsafe archive path");
                 }
