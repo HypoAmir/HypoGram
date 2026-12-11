@@ -41,6 +41,7 @@ The Settings page **HypoGram plugins** supports:
 - Installing from a direct HTTPS ZIP URL.
 - Browsing saved HTTPS plugin catalogs.
 - Enabling, disabling, and removing installed plugins.
+- Immediate Safe Mode: unload all running plugins while preserving their enabled preferences; turning it off restores them.
 - Re-loading enabled plugins after app initialization.
 
 The installer rejects incompatible API versions, unsafe archive paths, oversized archives, invalid IDs, and missing entry points. It stages the extracted files before replacing the installed package. Plugins are installed disabled; enabling is always an explicit action.
@@ -76,7 +77,7 @@ For Telegram channels, download the plugin ZIP from the channel and use the docu
 
 Python plugins execute inside the HypoGram app process. The permission list is currently descriptive metadata, not an OS-enforced sandbox. A plugin may be able to access any app-process API exposed to Python. Do not install code from untrusted publishers. Direct URL packages are explicitly unverified; repository hashes do not authenticate the publisher.
 
-The current SDK provides lifecycle callbacks, plugin-owned event registration with register_hook/unregister_hook, and a JSON event hook bridge. The first app event is app.initialized. It does not yet expose Telegram account/message APIs or an exteraGram compatibility adapter. exteraGram plugins are therefore not guaranteed to run unchanged.
+The current SDK provides lifecycle callbacks, plugin-owned event registration with register_hook/unregister_hook, and a JSON event hook bridge. Events currently include app.initialized, screen.resumed, screen.paused, and chat.screen_opened (screen class only; no chat content or identifiers). It does not yet expose Telegram account/message APIs or an exteraGram compatibility adapter. exteraGram plugins are therefore not guaranteed to run unchanged.
 
 ## Implementation status
 
@@ -87,6 +88,7 @@ The current SDK provides lifecycle callbacks, plugin-owned event registration wi
 - [x] HTTPS catalog support and SHA-256 checked downloads.
 - [x] Settings UI for local ZIPs, direct links, repositories, and lifecycle.
 - [x] Restore enabled plugins after app initialization.
+- [x] Immediate Safe Mode with runtime unload and restore.
 - [x] Python lifecycle SDK, plugin-owned hook registration, and JSON event dispatch.
 - [ ] Enforced per-plugin permissions and process isolation.
 - [ ] Signed publisher/catalog trust roots.
