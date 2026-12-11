@@ -8,6 +8,8 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.BufferedInputStream;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -22,6 +24,7 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
+import java.util.zip.ZipOutputStream;
 
 /**
  * Local plugin package storage and lifecycle metadata.
@@ -192,6 +195,36 @@ public final class HypoGramPluginManager {
             if (!committed) {
                 deleteRecursively(staging);
             }
+        }
+    }
+
+    /** Import a single-file exteraGram-style Python plugin using its literal metadata. */
+    public static PluginInfo installLegacyPythonFile(Context context, InputStream input) throws Exception {
+        if (input == null) {
+            throw new IllegalArgumentException("Python plugin file is required");
+        }
+        ByteArrayOutputStream sourceBytes = new ByteArrayOutputStream();
+        byte[] buffer = new byte[8192];
+        int count;
+        while ((count = input.read(buffer)) != -1) {
+            if (sourceBytes.size() + count > MAX_FILE_BYTES) {
+                throw new IOException("Python plugin file exceeds 5 MB");
+            }
+            sourceBytes.write(buffer, 0, count);
+        }
+        String source = new String(sourceBytes.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+        String manifest = HypoGramPythonRuntime.inspectLegacyPlugin(context, source);
+        ByteArrayOutputStream archiveBytes = new ByteArrayOutputStream();
+        try (ZipOutputStream zip = new ZipOutputStream(archiveBytes)) {
+            zip.putNextEntry(new ZipEntry(MANIFEST_FILE));
+            zip.write(manifest.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            zip.closeEntry();
+            zip.putNextEntry(new ZipEntry("plugin.py"));
+            zip.write(sourceBytes.toByteArray());
+            zip.closeEntry();
+        }
+        try (InputStream archive = new ByteArrayInputStream(archiveBytes.toByteArray())) {
+            return install(context, archive);
         }
     }
 
