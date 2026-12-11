@@ -681,6 +681,14 @@ public abstract class BaseFragment {
     @CallSuper
     public void onResume() {
         isPaused = false;
+        final String pluginScreen = getClass().getSimpleName();
+        org.telegram.messenger.Utilities.globalQueue.postRunnable(() -> {
+            String payload = "{\\"screen\\":\\"" + pluginScreen + "\\"}";
+            org.telegram.messenger.plugins.HypoGramHookManager.dispatchEvent("screen.resumed", payload);
+            if ("ChatActivity".equals(pluginScreen)) {
+                org.telegram.messenger.plugins.HypoGramHookManager.dispatchEvent("chat.screen_opened", payload);
+            }
+        });
         if (actionBar != null) {
             actionBar.onResume();
         }
@@ -699,6 +707,10 @@ public abstract class BaseFragment {
             simpleMenuOverlay.close(false);
         }
         isPaused = true;
+        final String pluginScreen = getClass().getSimpleName();
+        org.telegram.messenger.Utilities.globalQueue.postRunnable(() ->
+                org.telegram.messenger.plugins.HypoGramHookManager.dispatchEvent(
+                        "screen.paused", "{\\"screen\\":\\"" + pluginScreen + "\\"}"));
         try {
             if (visibleDialog != null && visibleDialog.isShowing() && dismissDialogOnPause(visibleDialog)) {
                 visibleDialog.dismiss();
