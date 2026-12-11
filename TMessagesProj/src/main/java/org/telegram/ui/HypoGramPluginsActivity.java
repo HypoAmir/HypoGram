@@ -76,7 +76,7 @@ public class HypoGramPluginsActivity extends BaseFragment {
         content.removeAllViews();
 
         TextView warning = new TextView(context);
-        warning.setText("Plugins are third-party executable code. They run inside HypoGram and are not sandboxed. Install only packages from sources you trust. Imported packages are unsigned and unverified.");
+        warning.setText("Plugins run in an isolated Android process with limited capabilities. This reduces access to app data and permissions, but it is not a formal security guarantee. Local files and direct links are unsigned; repository downloads require a pinned publisher key and a valid signature. Only install code from publishers you trust.");
         warning.setTextSize(13);
         warning.setLineSpacing(dp(3), 1f);
         warning.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2));
@@ -456,7 +456,7 @@ public class HypoGramPluginsActivity extends BaseFragment {
         }
         new AlertDialog.Builder(context)
                 .setTitle("Install / update " + candidate.name + "?")
-                .setMessage("Version " + candidate.version + "\nSHA-256 will be checked against the catalog. This does not prove who published the code. New installs remain disabled. An already-enabled plugin will be reloaded after an update.")
+                .setMessage("Version " + candidate.version + "\nThe ZIP SHA-256 and RSA publisher signature will be verified against this repository’s pinned key. New installs remain disabled. An already-enabled plugin will be reloaded after an update.")
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Install", (dialog, which) -> installRemote(context, candidate))
                 .show();
@@ -508,7 +508,7 @@ public class HypoGramPluginsActivity extends BaseFragment {
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         new AlertDialog.Builder(context)
                 .setTitle("Install from HTTPS link")
-                .setMessage("Use a direct ZIP URL. Telegram channel files can also be downloaded first and imported from ZIP. Direct links are not publisher-verified.")
+                .setMessage("Use a direct ZIP URL. Telegram channel files can also be downloaded first and imported from ZIP. Direct links are not publisher-verified and execute only after you explicitly enable the imported plugin.")
                 .setView(input)
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Download", (dialog, which) ->
