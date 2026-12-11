@@ -303,6 +303,12 @@ public class ApplicationLoader extends Application {
 
         super.onCreate();
 
+        // The plugin runner uses a dedicated process so Python callbacks cannot block or crash
+        // the Telegram UI process. It intentionally shares the app UID for Chaquopy storage.
+        if (isHypoGramPluginSandboxProcess()) {
+            return;
+        }
+
         // The widget engine's isolated process has no files, network or accounts: none of the client starts there.
         if (org.telegram.utils.twidget.WidgetEngineService.isEngineProcess()) {
             return;
@@ -386,6 +392,26 @@ public class ApplicationLoader extends Application {
         //if (BuildConfig.DEBUG_PRIVATE_VERSION) {
         //    Choreographer60FpsContent.getInstance().addFrameCallback(debugEverySecondChecks, 1);
         //}
+    }
+
+    private boolean isHypoGramPluginSandboxProcess() {
+        try {
+            java.io.FileInputStream input = new java.io.FileInputStream("/proc/self/cmdline");
+            byte[] buffer = new byte[256];
+            int count = input.read(buffer);
+            input.close();
+            if (count <= 0) {
+                return false;
+            }
+            int length = 0;
+            while (length < count && buffer[length] != 0) {
+                length++;
+            }
+            String processName = new String(buffer, 0, length, java.nio.charset.StandardCharsets.UTF_8);
+            return processName.endsWith(":hypogram_plugin_sandbox");
+        } catch (Exception ignored) {
+            return false;
+        }
     }
 
     private final Runnable debugEverySecondChecks = () -> AndroidUtilities.runOnUIThread(() -> {
