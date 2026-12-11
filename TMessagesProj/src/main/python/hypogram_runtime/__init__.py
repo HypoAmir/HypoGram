@@ -14,6 +14,48 @@ _active_permissions = set()
 _EVENT_PATTERN = re.compile(r"^[a-z][a-z0-9_.-]{0,63}$")
 
 
+def inspect_legacy_plugin(source):
+    """Read literal exteraGram-style metadata without executing plugin code."""
+    import ast
+    import json
+    if not isinstance(source, str) or len(source.encode("utf-8")) > 5 * 1024 * 1024:
+        raise ValueError("Python plugin file is too large")
+    tree = ast.parse(source, filename="plugin.py")
+    metadata = {}
+    allowed = {
+        "__id__": "id",
+        "__name__": "name",
+        "__version__": "version",
+        "__description__": "description",
+        "__author__": "author",
+    }
+    for node in tree.body:
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Name) and target.id in allowed:
+                    try:
+                        metadata[allowed[target.id]] = ast.literal_eval(node.value)
+                    except Exception:
+                        raise ValueError("Plugin metadata must use literal top-level values")
+    plugin_id = metadata.get("id")
+    name = metadata.get("name")
+    if not isinstance(plugin_id, str) or not re.fullmatch(r"[a-z][a-z0-9_-]{1,31}", plugin_id):
+        raise ValueError("Legacy plugin has an invalid __id__")
+    if not isinstance(name, str) or not name.strip() or len(name) > 80:
+        raise ValueError("Legacy plugin has an invalid __name__")
+    version = metadata.get("version", "1.0")
+    if not isinstance(version, str) or not version.strip() or len(version) > 40:
+        raise ValueError("Legacy plugin has an invalid __version__")
+    return json.dumps({
+        "id": plugin_id,
+        "name": name.strip(),
+        "version": version,
+        "api_version": PLUGIN_API_VERSION,
+        "entrypoint": "plugin.py",
+        "permissions": [],
+        "compatibility": "exteragram-lifecycle-only",
+    })
+
 def runtime_info():
     return "HypoGram Python runtime " + RUNTIME_VERSION + " (Plugin API " + str(PLUGIN_API_VERSION) + ")"
 
