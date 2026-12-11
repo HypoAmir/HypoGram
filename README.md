@@ -1,7 +1,8 @@
-## Telegram messenger for Android
+## HPGram for Android
 
-[Telegram](https://telegram.org) is a messaging app with a focus on speed and security. It’s superfast, simple and free.
-This repo contains the official source code for [Telegram App for Android](https://play.google.com/store/apps/details?id=org.telegram.messenger).
+HPGram is an unofficial Android client fork based on the Telegram for Android open-source codebase. It is an independent community project and is not the official Telegram application or affiliated with Telegram. The project keeps the upstream license and attribution requirements; see the license and upstream notices before redistributing builds.
+
+The Android application ID is `com.hypoamir.hpgram`. Development is tracked on the `hpgram/development` branch. See [the roadmap](docs/HPGRAM_ROADMAP.md), [theme-system architecture](docs/THEME_SYSTEM.md), and [local build setup](docs/LOCAL_DEVELOPMENT.md).
 
 ## Creating your Telegram Application
 
