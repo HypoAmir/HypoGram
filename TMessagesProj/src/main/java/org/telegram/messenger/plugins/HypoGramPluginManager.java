@@ -271,7 +271,6 @@ public final class HypoGramPluginManager {
 
     public static boolean remove(Context context, String id) {
         requireValidId(id);
-        HypoGramPythonRuntime.unloadPlugin(context, id);
         File target = new File(getPluginRoot(context), id);
         boolean removed = !target.exists() || deleteRecursively(target);
         if (removed) {
