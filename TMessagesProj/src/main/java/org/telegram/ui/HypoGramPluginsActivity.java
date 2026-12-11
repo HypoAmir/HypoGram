@@ -79,7 +79,49 @@ public class HypoGramPluginsActivity extends BaseFragment {
         warning.setLineSpacing(dp(3), 1f);
         warning.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2));
         content.addView(warning, LayoutHelper.createLinear(
-                LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 0, 0, 16));
+                LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 0, 0, 14));
+
+        LinearLayout safeModeRow = new LinearLayout(context);
+        safeModeRow.setOrientation(LinearLayout.HORIZONTAL);
+        safeModeRow.setGravity(Gravity.CENTER_VERTICAL);
+        safeModeRow.setPadding(dp(14), dp(10), dp(14), dp(10));
+        GradientDrawable safeBackground = new GradientDrawable();
+        safeBackground.setColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+        safeBackground.setCornerRadius(dp(14));
+        safeBackground.setStroke(dp(1), Theme.getColor(Theme.key_divider));
+        safeModeRow.setBackground(safeBackground);
+        content.addView(safeModeRow, LayoutHelper.createLinear(
+                LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 0, 0, 14));
+
+        LinearLayout safeLabels = new LinearLayout(context);
+        safeLabels.setOrientation(LinearLayout.VERTICAL);
+        safeModeRow.addView(safeLabels, new LinearLayout.LayoutParams(0, LayoutHelper.WRAP_CONTENT, 1f));
+        TextView safeTitle = new TextView(context);
+        safeTitle.setText("Safe mode");
+        safeTitle.setTextSize(15);
+        safeTitle.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+        safeTitle.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+        safeLabels.addView(safeTitle);
+        TextView safeDescription = new TextView(context);
+        safeDescription.setText("Unload plugins now and skip them until safe mode is turned off.");
+        safeDescription.setTextSize(12);
+        safeDescription.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2));
+        safeLabels.addView(safeDescription);
+
+        Switch safeSwitch = new Switch(context);
+        safeSwitch.setChecked(HypoGramPluginManager.isSafeMode(context));
+        safeModeRow.addView(safeSwitch, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 12, 0, 0, 0));
+        safeSwitch.setOnCheckedChangeListener((button, checked) -> {
+            safeSwitch.setEnabled(false);
+            new Thread(() -> {
+                HypoGramPluginManager.setSafeMode(context, checked);
+                AndroidUtilities.runOnUIThread(() -> {
+                    safeSwitch.setEnabled(true);
+                    Toast.makeText(context, checked ? "Safe mode enabled" : "Safe mode disabled", Toast.LENGTH_SHORT).show();
+                    rebuild(context);
+                });
+            }, "HypoGramPluginSafeMode").start();
+        });
 
         TextView importButton = makeButton(context, "＋  Install plugin from ZIP");
         importButton.setOnClickListener(v -> openArchivePicker());
