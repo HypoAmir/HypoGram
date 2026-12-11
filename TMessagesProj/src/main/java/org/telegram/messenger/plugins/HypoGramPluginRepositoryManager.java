@@ -141,7 +141,7 @@ public final class HypoGramPluginRepositoryManager {
                 }
             }
             String actual = toHex(digest.digest());
-            if (!expected.isEmpty() && !MessageDigest.isEqual(
+            if (!expectedHash.isEmpty() && !MessageDigest.isEqual(
                     expectedHash.getBytes(java.nio.charset.StandardCharsets.US_ASCII),
                     actual.getBytes(java.nio.charset.StandardCharsets.US_ASCII))) {
                 throw new SecurityException("Plugin package SHA-256 does not match the catalog");
