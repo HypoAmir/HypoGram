@@ -71,3 +71,13 @@ A soft atmospheric composition using layered gradients, cool luminous accents, r
 6. Add screenshot/regression checks for the core screens and verify performance on lower-end devices.
 
 Do not start a full UI rewrite before the existing build is reproducible and the shared screen/action contracts are mapped.
+
+## Implementation status
+
+- [x] Stable IDs and a persistent per-installation selection registry are implemented in `HypoGramThemeManager`.
+- [ ] Connect the registry to a visible theme picker in Settings.
+- [ ] Apply each theme's design tokens to the app surfaces and components.
+- [ ] Implement distinct screen layouts and navigation providers.
+- [ ] Add visual regression and performance checks.
+
+The registry is deliberately independent of Telegram account/network state. At this stage it stores and validates the selected theme ID; it does not yet change the rendered UI. Do not describe the six themes as fully implemented until the remaining items are complete.
