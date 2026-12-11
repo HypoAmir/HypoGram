@@ -1,13 +1,12 @@
-from hypogram_sdk import BasePlugin
+from hypogram_sdk import BasePlugin, register_hook
 
 
 class Plugin(BasePlugin):
     def on_load(self):
-        print("Hello HypoGram plugin loaded")
+        register_hook("app.initialized", self.on_app_initialized)
+
+    def on_app_initialized(self, json_payload):
+        print("Hello HypoGram! App initialized: " + str(json_payload))
 
     def on_unload(self):
         print("Hello HypoGram plugin unloaded")
-
-    def on_event(self, event_name, json_payload):
-        if event_name == "app.initialized":
-            print("HypoGram initialized: " + str(json_payload))
