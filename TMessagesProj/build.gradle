@@ -269,7 +269,7 @@ def getProps(String propName) {
         return "";
     }
 }
-apply plugin: 'com.google.gms.google-services'
+// Firebase configuration is optional for local/CI compile checks. Add an HPGram-specific\n// google-services.json in this module when Firebase features are configured.\nif (file('google-services.json').exists()) {\n    apply plugin: 'com.google.gms.google-services'\n}
 
 task checkVisibility {
     doFirst {
