@@ -804,6 +804,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         items.add(SettingCell.Factory.of(9, IconBackgroundColors.ORANGE_DEEP.top, IconBackgroundColors.ORANGE_DEEP.bottom, R.drawable.settings_power, getString(R.string.SettingsPowerSaving), getString(R.string.SettingsPowerSavingInfo)));
         items.add(SettingCell.Factory.of(10, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_language, getString(R.string.SettingsLanguage), LocaleController.getCurrentLanguageName()));
         items.add(SettingCell.Factory.of(26, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_language, "HypoGram themes", "Choose your app design"));
+        items.add(SettingCell.Factory.of(27, IconBackgroundColors.CYAN.top, IconBackgroundColors.CYAN.bottom, R.drawable.settings_devices, "HypoGram plugins", "Install and manage extensions"));
 
         items.add(UItem.asShadow(null));
         if (!walletAbove && getMessagesController().config.walletAvailable.get()) {
@@ -937,6 +938,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 break;
             case 26:
                 presentSettingFragment(new HypoGramThemesActivity());
+                break;
+            case 27:
+                presentSettingFragment(new HypoGramPluginsActivity());
                 break;
 
             case 11:
