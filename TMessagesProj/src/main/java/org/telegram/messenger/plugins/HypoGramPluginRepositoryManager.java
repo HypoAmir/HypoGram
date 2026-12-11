@@ -29,6 +29,7 @@ public final class HypoGramPluginRepositoryManager {
 
     private static final String PREFS = "hypogram_plugin_repositories";
     private static final String KEY_URLS = "urls";
+    private static final String KEY_PUBLIC_KEY_PREFIX = "publisher_key_";
     private static final int MAX_CATALOG_BYTES = 1024 * 1024;
     private static final int MAX_PLUGIN_BYTES = 20 * 1024 * 1024;
 
@@ -42,14 +43,19 @@ public final class HypoGramPluginRepositoryManager {
         public final String downloadUrl;
         public final String sha256;
         public final int apiVersion;
+        public final String signature;
+        public final String repositoryUrl;
 
-        Candidate(String id, String name, String version, String downloadUrl, String sha256, int apiVersion) {
+        Candidate(String id, String name, String version, String downloadUrl, String sha256,
+                  int apiVersion, String signature, String repositoryUrl) {
             this.id = id;
             this.name = name;
             this.version = version;
             this.downloadUrl = downloadUrl;
             this.sha256 = sha256;
             this.apiVersion = apiVersion;
+            this.signature = signature;
+            this.repositoryUrl = repositoryUrl;
         }
     }
 
@@ -59,19 +65,53 @@ public final class HypoGramPluginRepositoryManager {
         return new ArrayList<>(new TreeSet<>(stored));
     }
 
-    public static void addRepository(Context context, String url) throws Exception {
+    public static void addRepository(Context context, String url, String publicKeyBase64) throws Exception {
         String normalized = validateHttpsUrl(url);
+        java.security.PublicKey key = decodePublisherKey(publicKeyBase64);
         Set<String> urls = new TreeSet<>(getRepositories(context));
         urls.add(normalized);
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .edit().putStringSet(KEY_URLS, urls).apply();
+                .edit()
+                .putStringSet(KEY_URLS, urls)
+                .putString(KEY_PUBLIC_KEY_PREFIX + normalized, android.util.Base64.encodeToString(
+                        key.getEncoded(), android.util.Base64.NO_WRAP))
+                .apply();
+    }
+
+    public static String getPublisherFingerprint(Context context, String repositoryUrl) throws Exception {
+        String encoded = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getString(KEY_PUBLIC_KEY_PREFIX + repositoryUrl, null);
+        if (encoded == null) {
+            return "Unsigned repository";
+        }
+        byte[] digest = MessageDigest.getInstance("SHA-256").digest(
+                android.util.Base64.decode(encoded, android.util.Base64.DEFAULT));
+        String hex = toHex(digest);
+        return hex.substring(0, 32).replaceAll("(..)", "$1:").replaceAll(":$", "");
+    }
+
+    public static boolean hasTrustedPublisherKey(Context context, String repositoryUrl) {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .contains(KEY_PUBLIC_KEY_PREFIX + repositoryUrl);
+    }
+
+    private static java.security.PublicKey decodePublisherKey(String encoded) throws Exception {
+        if (encoded == null || encoded.trim().isEmpty()) {
+            throw new IllegalArgumentException("Publisher RSA public key is required");
+        }
+        byte[] bytes = android.util.Base64.decode(encoded.trim(), android.util.Base64.DEFAULT);
+        if (bytes.length < 128 || bytes.length > 2048) {
+            throw new IllegalArgumentException("Invalid publisher public key size");
+        }
+        return java.security.KeyFactory.getInstance("RSA")
+                .generatePublic(new java.security.spec.X509EncodedKeySpec(bytes));
     }
 
     public static void removeRepository(Context context, String url) {
         Set<String> urls = new TreeSet<>(getRepositories(context));
         urls.remove(url);
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .edit().putStringSet(KEY_URLS, urls).apply();
+                .edit().putStringSet(KEY_URLS, urls).remove(KEY_PUBLIC_KEY_PREFIX + url).apply();
     }
 
     public static List<Candidate> fetchCatalog(String repositoryUrl) throws Exception {
@@ -94,12 +134,13 @@ public final class HypoGramPluginRepositoryManager {
             String download = validateHttpsUrl(item.optString("download_url", ""));
             String hash = item.optString("sha256", "").toLowerCase(Locale.US);
             int api = item.optInt("api_version", -1);
+            String signature = item.optString("signature", "");
             if (!id.matches("[a-z0-9][a-z0-9_-]{1,63}") || name.isEmpty()
                     || name.length() > 80 || version.isEmpty() || version.length() > 40
-                    || !hash.matches("[a-f0-9]{64}")) {
+                    || !hash.matches("[a-f0-9]{64}") || signature.isEmpty()) {
                 throw new IllegalArgumentException("Invalid catalog entry at index " + i);
             }
-            result.add(new Candidate(id, name, version, download, hash, api));
+            result.add(new Candidate(id, name, version, download, hash, api, signature, url));
         }
         return result;
     }
@@ -147,6 +188,7 @@ public final class HypoGramPluginRepositoryManager {
                 throw new SecurityException("Plugin package SHA-256 does not match the catalog");
             }
             if (expected != null) {
+                verifyPublisherSignature(context, expected, temporary);
                 validateArchiveManifest(temporary, expected);
             }
             try (InputStream input = new FileInputStream(temporary)) {
@@ -158,6 +200,33 @@ public final class HypoGramPluginRepositoryManager {
         }
     }
 
+
+    private static void verifyPublisherSignature(Context context, Candidate candidate, File archive) throws Exception {
+        String encodedKey = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getString(KEY_PUBLIC_KEY_PREFIX + candidate.repositoryUrl, null);
+        if (encodedKey == null) {
+            throw new SecurityException("This repository has no pinned publisher key. Add it again with the publisher RSA public key.");
+        }
+        java.security.PublicKey key = decodePublisherKey(encodedKey);
+        byte[] signatureBytes;
+        try {
+            signatureBytes = android.util.Base64.decode(candidate.signature, android.util.Base64.DEFAULT);
+        } catch (IllegalArgumentException error) {
+            throw new SecurityException("Invalid publisher signature encoding");
+        }
+        java.security.Signature verifier = java.security.Signature.getInstance("SHA256withRSA");
+        verifier.initVerify(key);
+        try (InputStream input = new FileInputStream(archive)) {
+            byte[] buffer = new byte[8192];
+            int count;
+            while ((count = input.read(buffer)) != -1) {
+                verifier.update(buffer, 0, count);
+            }
+        }
+        if (!verifier.verify(signatureBytes)) {
+            throw new SecurityException("Plugin publisher signature verification failed");
+        }
+    }
 
     private static void validateArchiveManifest(File archive, Candidate expected) throws Exception {
         try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(archive)) {
