@@ -1,0 +1,80 @@
+name: HPGram Android Debug APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - hpgram/development
+    paths:
+      - '**.gradle'
+      - '**.gradle.kts'
+      - 'gradle.properties'
+      - 'gradle/**'
+      - 'TMessagesProj/**'
+      - 'TMessagesProj_App/**'
+      - 'TMessagesProj_Modules/**'
+      - '.github/workflows/android-debug.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hpgram-android-debug-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build installable debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout HPGram and submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android build components
+        run: |
+          sdkmanager --install \
+            "platforms;android-36" \
+            "build-tools;36.0.0" \
+            "ndk;27.2.12479018" \
+            "cmake;3.22.1"
+          yes | sdkmanager --licenses
+
+      - name: Configure HPGram API credentials
+        env:
+          HPGRAM_API_ID: ${{ secrets.HPGRAM_API_ID }}
+          HPGRAM_API_HASH: ${{ secrets.HPGRAM_API_HASH }}
+        run: |
+          {
+            echo "sdk.dir=$ANDROID_SDK_ROOT"
+            if [ -n "$HPGRAM_API_ID" ]; then
+              echo "HPGRAM_API_ID=$HPGRAM_API_ID"
+            fi
+            if [ -n "$HPGRAM_API_HASH" ]; then
+              echo "HPGRAM_API_HASH=$HPGRAM_API_HASH"
+            fi
+          } > local.properties
+
+      - name: Build debug APK
+        run: ./gradlew --no-daemon --stacktrace :TMessagesProj_App:assembleAfatDebug
+
+      - name: Upload debug APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: HPGram-debug-APK
+          path: TMessagesProj_App/build/outputs/apk/afat/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
