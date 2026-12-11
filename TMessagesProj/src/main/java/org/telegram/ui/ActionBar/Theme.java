@@ -8753,6 +8753,10 @@ public class Theme {
                     return compactColor;
                 }
             }
+            int hypogramColor = getHypoGramColorOverride(key);
+            if (hypogramColor != 0) {
+                return hypogramColor;
+            }
             return provider.getColor(key);
         }
         return getColor(key);
@@ -8858,6 +8862,120 @@ public class Theme {
         if (key == key_chat_messagePanelBackground) return surface;
         if (key == key_windowBackgroundWhiteInputField) return surface;
         if (key == key_windowBackgroundWhiteInputFieldActivated) return accent;
+        // Shared application chrome: dialogs, chat list, profile, pickers and media player.
+        if (key == key_dialogBackground ||
+                key == key_dialogInputField ||
+                key == key_dialogCheckboxSquareBackground ||
+                key == key_dialogRadioBackground ||
+                key == key_dialogLineProgressBackground ||
+                key == key_dialogTopBackground ||
+                key == key_dialog_inlineProgressBackground ||
+                key == key_dialogSearchBackground ||
+                key == key_dialogReactionMentionBackground ||
+                key == key_dialogGiftsBackground ||
+                key == key_windowBackgroundWhiteInputField ||
+                key == key_actionBarActionModeDefault ||
+                key == key_actionBarDefaultSubmenuBackground ||
+                key == key_chats_archiveBackground ||
+                key == key_chats_archivePinBackground ||
+                key == key_chats_verifiedBackground ||
+                key == key_chats_menuBackground ||
+                key == key_chats_menuTopBackground ||
+                key == key_chats_actionBackground ||
+                key == key_chats_actionPressedBackground ||
+                key == key_chats_archivePullDownBackground ||
+                key == key_chats_tabUnreadActiveBackground ||
+                key == key_chats_tabUnreadUnactiveBackground ||
+                key == key_profile_actionBackground ||
+                key == key_profile_actionPressedBackground ||
+                key == key_profile_verifiedBackground ||
+                key == key_profile_tabSelector ||
+                key == key_groupcreate_spanBackground ||
+                key == key_player_progressBackground ||
+                key == key_player_progressCachedBackground) return surface;
+        if (key == key_dialogSearchText ||
+                key == key_dialogEmptyText ||
+                key == key_dialogGiftsTabText ||
+                key == key_windowBackgroundCheckText ||
+                key == key_windowBackgroundWhiteBlueText ||
+                key == key_windowBackgroundWhiteGreenText ||
+                key == key_windowBackgroundWhiteGrayText ||
+                key == key_windowBackgroundWhiteBlackText ||
+                key == key_windowBackgroundWhiteHintText ||
+                key == key_windowBackgroundWhiteValueText ||
+                key == key_windowBackgroundWhiteLinkText ||
+                key == key_actionBarDefaultTitle ||
+                key == key_actionBarTabActiveText ||
+                key == key_actionBarTabUnactiveText ||
+                key == key_actionBarDefaultArchivedTitle ||
+                key == key_chats_unreadCounterText ||
+                key == key_chats_secretName ||
+                key == key_chats_archiveText ||
+                key == key_chats_menuItemText ||
+                key == key_chats_menuName ||
+                key == key_actionBarActionModeReactionText ||
+                key == key_profile_tabText ||
+                key == key_profile_tabSelectedText ||
+                key == key_groupcreate_hintText ||
+                key == key_groupcreate_sectionText ||
+                key == key_groupcreate_spanText ||
+                key == key_picker_badgeText ||
+                key == key_player_actionBarTitle) return text;
+        if (key == key_dialogTextHint ||
+                key == key_dialogSearchHint ||
+                key == key_actionBarDefaultSubtitle ||
+                key == key_chats_nameMessage ||
+                key == key_chats_attachMessage ||
+                key == key_chats_actionMessage ||
+                key == key_chats_menuPhone ||
+                key == key_player_actionBarSubtitle) return muted;
+        if (key == key_dialogTextLink ||
+                key == key_dialogCheckboxSquareCheck ||
+                key == key_dialogRoundCheckBoxCheck ||
+                key == key_dialogRadioBackgroundChecked ||
+                key == key_dialogLineProgress ||
+                key == key_dialogButton ||
+                key == key_dialog_inlineProgress ||
+                key == key_dialogFloatingButton ||
+                key == key_dialogFloatingIcon ||
+                key == key_windowBackgroundWhiteBlueText ||
+                key == key_windowBackgroundWhiteBlueButton ||
+                key == key_windowBackgroundWhiteBlueIcon ||
+                key == key_windowBackgroundWhiteLinkText ||
+                key == key_windowBackgroundWhiteBlueHeader ||
+                key == key_actionBarTabActiveText ||
+                key == key_chats_sentCheck ||
+                key == key_chats_sentReadCheck ||
+                key == key_chats_verifiedBackground ||
+                key == key_chats_verifiedCheck ||
+                key == key_chats_menuItemCheck ||
+                key == key_profile_verifiedBackground ||
+                key == key_profile_verifiedCheck ||
+                key == key_profile_tabSelectedLine ||
+                key == key_picker_enabledButton ||
+                key == key_picker_disabledButton ||
+                key == key_dialog_liveLocationProgress) return accent;
+        if (key == key_dialogGrayLine ||
+                key == key_dialogShadowLine ||
+                key == key_dialogCardShadow ||
+                key == key_windowBackgroundGrayShadow ||
+                key == key_actionBarDefaultSubmenuSeparator ||
+                key == key_actionBarTabLine ||
+                key == key_chats_menuTopShadow ||
+                key == key_profile_tabSelectedLine ||
+                key == key_groupcreate_sectionShadow) return divider;
+        // Keep chat-specific text, controls and media surfaces aligned with the selected palette.
+        if (key == key_chat_inBubble || key == key_chat_inFileBackground || key == key_chat_inContactBackground
+                || key == key_chat_inLocationBackground || key == key_chat_inTableBackground || key == key_chat_inCodeBackground) return incoming;
+        if (key == key_chat_outBubble || key == key_chat_outFileBackground || key == key_chat_outContactBackground
+                || key == key_chat_outTableBackground || key == key_chat_outCodeBackground) return outgoing;
+        if (key == key_chat_messagePanelBackground || key == key_chat_attachGalleryBackground
+                || key == key_chat_attachAudioBackground || key == key_chat_attachContactBackground
+                || key == key_chat_attachLocationBackground || key == key_chat_attachPollBackground) return surface;
+        if (key == key_chat_inTimeText || key == key_chat_outTimeText || key == key_chat_inAudioDurationText
+                || key == key_chat_outAudioDurationText || key == key_chat_inFileInfoText || key == key_chat_outFileInfoText) return muted;
+        if (key == key_chat_inReplyLine || key == key_chat_outReplyLine || key == key_chat_inPreviewLine
+                || key == key_chat_outPreviewLine || key == key_chat_inDivider || key == key_chat_outDivider) return divider;
         return 0;
     }
 
