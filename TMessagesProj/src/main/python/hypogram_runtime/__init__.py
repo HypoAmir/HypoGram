@@ -149,7 +149,7 @@ def load_plugin(plugin_id, plugin_directory, entrypoint, granted_permissions=Non
 
 
 def load_plugin_archive(plugin_id, archive_path, entrypoint, granted_permissions=None):
-    """Load a validated ZIP directly from an inherited file descriptor (isolated process)."""
+    """Load a validated ZIP directly from an inherited file descriptor (plugin runner process)."""
     global _active_plugin_id, _active_permissions
     if plugin_id in _loaded_plugins:
         return "already_loaded"
