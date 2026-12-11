@@ -4,12 +4,22 @@
 
 - Android minimum: API 24 (Android 7.0).
 - Embedded Python: 3.11 through Chaquopy 17.2.0.
-- The Chaquopy plugin is applied once to the shared `:TMessagesProj` Android library. This makes the runtime available to every APK application module without loading multiple Python interpreters.
-- Python is initialized lazily through `HypoGramPythonRuntime`; normal app startup does not start Python.
+- Chaquopy is applied once to the shared :TMessagesProj Android library, so the Python runtime is packaged into application variants which consume that library.
+- Python starts lazily only when an enabled plugin is loaded.
+- Enabled plugins are restored on the app's initialization queue. A broken plugin is logged and skipped so it cannot block the rest of Telegram startup.
 
-## Plugin package format
+## Package format
 
-A plugin package is a ZIP containing a root-level `hypogram.plugin.json` manifest and a Python entry point. The manifest contract is:
+A plugin is a ZIP containing a root-level manifest and Python entry point:
+
+```text
+example-plugin.zip
+├── hypogram.plugin.json
+├── plugin.py
+└── helpers.py
+```
+
+Manifest:
 
 ```json
 {
@@ -22,22 +32,65 @@ A plugin package is a ZIP containing a root-level `hypogram.plugin.json` manifes
 }
 ```
 
-IDs must be lowercase ASCII identifiers using letters, digits, underscores, and hyphens. Entry points must remain inside the plugin package. Unknown permissions and incompatible API versions must be rejected by the installer.
+The entry-point module must define a class named `Plugin`. It may implement `on_load()`, `on_unload()`, and `on_event(event_name, json_payload)`. The SDK base class is available as `from hypogram_sdk import BasePlugin`.
 
-## Security model
+## Local installation and lifecycle
 
-Plugins are executable code inside the Telegram app process. A permission list is useful for transparency, but it is not an operating-system sandbox: a Python plugin can potentially access app-process APIs if the host exposes them. Never install code from an untrusted source. The production installer must validate archive paths and size limits, stage installs atomically, require explicit user confirmation, and keep plugins disabled until the user enables them.
+The Settings page **HypoGram plugins** supports:
+- Importing a ZIP from Android's document picker.
+- Installing from a direct HTTPS ZIP URL.
+- Browsing saved HTTPS plugin catalogs.
+- Enabling, disabling, and removing installed plugins.
+- Re-loading enabled plugins after app initialization.
 
-Unsigned third-party packages must be clearly identified as unverified. A future signed-catalog trust model must use a pinned public key; a hash supplied by the same download source is not a signature.
+The installer rejects incompatible API versions, unsafe archive paths, oversized archives, invalid IDs, and missing entry points. It stages the extracted files before replacing the installed package. Plugins are installed disabled; enabling is always an explicit action.
 
-## Current implementation status
+## Repository catalog
 
-- [x] Chaquopy 17.2.0 dependency and Python 3.11 runtime configuration.
-- [x] Lazy Java-to-Python runtime bridge.
-- [x] Initial Python SDK base class and API version.
-- [ ] ZIP installer, manifest validation, and plugin lifecycle manager.
-- [ ] Hook bridge and Telegram UI integration.
-- [ ] Repository catalog, GitHub import, and shared-link import.
-- [ ] Plugin manager UI, permissions review, safe mode, and compatibility adapter.
+A repository is an HTTPS URL returning JSON:
 
-The runtime and SDK bootstrap are foundations, not a complete user-facing plugin manager.
+```json
+{
+  "schema_version": 1,
+  "plugins": [
+    {
+      "id": "example_plugin",
+      "name": "Example Plugin",
+      "version": "1.0.0",
+      "api_version": 1,
+      "download_url": "https://example.org/example-plugin-1.0.0.zip",
+      "sha256": "REPLACE_WITH_64_HEX_SHA256"
+    }
+  ]
+}
+```
+
+For GitHub, host this file in a repository and add its *raw* URL, for example:
+`https://raw.githubusercontent.com/OWNER/REPOSITORY/BRANCH/hypogram-plugins.json`.
+
+Catalog downloads are HTTPS-only, redirect-limited, and size-limited. Catalog packages must include a SHA-256 digest which is checked before installation. A hash protects against accidental or in-transit corruption only when the catalog itself is trusted; it is **not** a publisher signature.
+
+For Telegram channels, download the plugin ZIP from the channel and use the document picker, or use a direct HTTPS file link from a post. HypoGram does not scrape private channels or bypass Telegram access controls.
+
+## Security model and compatibility
+
+Python plugins execute inside the HypoGram app process. The permission list is currently descriptive metadata, not an OS-enforced sandbox. A plugin may be able to access any app-process API exposed to Python. Do not install code from untrusted publishers. Direct URL packages are explicitly unverified; repository hashes do not authenticate the publisher.
+
+The current SDK provides lifecycle callbacks and a JSON event hook bridge. It does not yet expose Telegram account/message APIs or an exteraGram compatibility adapter. exteraGram plugins are therefore not guaranteed to run unchanged.
+
+## Implementation status
+
+- [x] Chaquopy 17.2.0 / Python 3.11 runtime.
+- [x] Lazy Java-to-Python bridge.
+- [x] Plugin manifest validation and bounded ZIP extraction.
+- [x] Atomic local installation, enable/disable state, and removal.
+- [x] HTTPS catalog support and SHA-256 checked downloads.
+- [x] Settings UI for local ZIPs, direct links, repositories, and lifecycle.
+- [x] Restore enabled plugins after app initialization.
+- [x] Python lifecycle SDK and JSON event dispatch.
+- [ ] Enforced per-plugin permissions and process isolation.
+- [ ] Signed publisher/catalog trust roots.
+- [ ] Telegram-native channel browser and exteraGram compatibility adapter.
+- [ ] More granular Telegram UI hooks.
+
+The manager is an initial executable plugin framework, not a sandbox. Build and runtime verification must pass before treating the feature as production-ready.
