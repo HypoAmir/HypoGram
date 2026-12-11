@@ -3,13 +3,13 @@
 HypoGram is an unofficial Android client fork based on the Telegram for Android open-source codebase. It is an independent community project and is not the official Telegram application or affiliated with Telegram.
 
 - Android application ID: `com.hypoamir.hypogram`
-- Active development branch: `hypogram/development`
+- Active development branch: `hpgram/development`
 - Messaging foundation: Telegram's MTProto client and account infrastructure
 - Current status: repository bootstrap and build preparation; no verified APK or completed custom theme UI yet.
 
 ## Project documentation
 
-- [Development roadmap](docs/HYPOGRAM_ROADMAP.md)
+- [Development roadmap](docs/HPGRAM_ROADMAP.md)
 - [Theme-system architecture](docs/THEME_SYSTEM.md)
 - [Local development and CI setup](docs/LOCAL_DEVELOPMENT.md)
 
@@ -18,8 +18,8 @@ HypoGram is an unofficial Android client fork based on the Telegram for Android 
 Use Android Studio 2025.1.4 or compatible tooling, JDK 17, Android SDK 36, Android NDK 27.2.12479018, and CMake 3.22.1. Clone the repository with its submodules:
 
 ```bash
-git clone --recursive https://github.com/HypoAmir/HypoGram.git
-cd HypoGram
+git clone --recursive https://github.com/HypoAmir/HPGram.git
+cd HPGram
 ```
 
 Create a root `local.properties` file (it is ignored by Git) containing:
