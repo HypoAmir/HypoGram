@@ -83,6 +83,7 @@ import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.FileLoader;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.LiteMode;
+import org.telegram.messenger.HypoGramThemeManager;
 import org.telegram.messenger.MediaController;
 import org.telegram.messenger.MediaDataController;
 import org.telegram.messenger.MessageObject;
@@ -8783,7 +8784,81 @@ public class Theme {
                 return animatingColors.valueAt(index);
             }
         }
+        int hypogramColor = getHypoGramColorOverride(key);
+        if (hypogramColor != 0) {
+            if (isDefault != null && isDefault.length > 0) {
+                isDefault[0] = false;
+            }
+            return hypogramColor;
+        }
         return getColorFromTable(currentColors, key, isDefault);
+    }
+
+    private static int getHypoGramColorOverride(int key) {
+        if (ApplicationLoader.applicationContext == null) {
+            return 0;
+        }
+        String theme = HypoGramThemeManager.getSelectedTheme(ApplicationLoader.applicationContext);
+        int background;
+        int surface;
+        int bar;
+        int accent;
+        int text;
+        int muted;
+        int incoming;
+        int outgoing;
+        int divider;
+        switch (theme) {
+            case HypoGramThemeManager.LIQUID_GLASS:
+                background = 0xff101923; surface = 0xff172431; bar = 0xff1a2a38;
+                accent = 0xff83dce8; text = 0xfff1f7fa; muted = 0xff9aafbd;
+                incoming = 0xff263a49; outgoing = 0xff174b59; divider = 0xff30424e;
+                break;
+            case HypoGramThemeManager.CYBERPUNK:
+                background = 0xff0b0714; surface = 0xff150d22; bar = 0xff1b0e2b;
+                accent = 0xffff3cac; text = 0xfff8efff; muted = 0xffad9abf;
+                incoming = 0xff281638; outgoing = 0xff45204b; divider = 0xff382044;
+                break;
+            case HypoGramThemeManager.ROYAL:
+                background = 0xff100d1c; surface = 0xff19142a; bar = 0xff211936;
+                accent = 0xffd8b46a; text = 0xfff6f0e5; muted = 0xffb3a9bc;
+                incoming = 0xff302642; outgoing = 0xff4a3651; divider = 0xff3a3048;
+                break;
+            case HypoGramThemeManager.PURE_LIGHT:
+                background = 0xffffffff; surface = 0xfff3f5f7; bar = 0xffffffff;
+                accent = 0xff2878d0; text = 0xff18202a; muted = 0xff687482;
+                incoming = 0xffedf1f5; outgoing = 0xffdcecff; divider = 0xffe1e5e9;
+                break;
+            case HypoGramThemeManager.AURORA:
+                background = 0xff0b1424; surface = 0xff111f32; bar = 0xff15263a;
+                accent = 0xff8cddc7; text = 0xffedf7f7; muted = 0xff9bb6c1;
+                incoming = 0xff20394a; outgoing = 0xff24534f; divider = 0xff2a4050;
+                break;
+            case HypoGramThemeManager.MINIMAL_DARK:
+            default:
+                background = 0xff121212; surface = 0xff1b1b1b; bar = 0xff181818;
+                accent = 0xffd0d0d0; text = 0xfff2f2f2; muted = 0xffa0a0a0;
+                incoming = 0xff252525; outgoing = 0xff303030; divider = 0xff303030;
+                break;
+        }
+        if (key == key_windowBackgroundWhite) return background;
+        if (key == key_windowBackgroundGray) return surface;
+        if (key == key_actionBarDefault) return bar;
+        if (key == key_actionBarDefaultTitle || key == key_actionBarDefaultIcon) return text;
+        if (key == key_windowBackgroundWhiteBlackText) return text;
+        if (key == key_windowBackgroundWhiteGrayText || key == key_windowBackgroundWhiteGrayText2
+                || key == key_windowBackgroundWhiteHintText) return muted;
+        if (key == key_windowBackgroundWhiteBlueText || key == key_windowBackgroundWhiteBlueText2
+                || key == key_windowBackgroundWhiteBlueText3 || key == key_windowBackgroundWhiteBlueText4
+                || key == key_windowBackgroundWhiteBlueHeader || key == key_windowBackgroundWhiteValueText
+                || key == key_windowBackgroundWhiteBlueButton || key == key_windowBackgroundWhiteBlueIcon) return accent;
+        if (key == key_divider) return divider;
+        if (key == key_chat_inBubble) return incoming;
+        if (key == key_chat_outBubble) return outgoing;
+        if (key == key_chat_messagePanelBackground) return surface;
+        if (key == key_windowBackgroundWhiteInputField) return surface;
+        if (key == key_windowBackgroundWhiteInputFieldActivated) return accent;
+        return 0;
     }
 
     /**
