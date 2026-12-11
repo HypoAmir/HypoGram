@@ -60,7 +60,7 @@ public final class HypoGramPluginManager {
         }
         boolean anyLoaded = false;
         for (PluginInfo plugin : getInstalled(context)) {
-            if (!plugin.isEnabled(context)) {
+            if (!plugin.isEnabled(context) || !arePermissionsGranted(context, plugin)) {
                 continue;
             }
             try {
