@@ -26,7 +26,7 @@ HPGram is an unofficial Android client fork based on the Telegram Android source
 ### Phase 0 — Repository and build baseline
 - Verify upstream origin, submodules, build instructions, and current Gradle/Android toolchain.
 - Create an isolated development branch.
-- Establish a reproducible debug build before UI changes.
+- Add a reproducible GitHub Actions debug-build workflow; verify the first successful build before UI changes.
 
 ### Phase 1 — HPGram identity
 - Set app display name and launcher assets.
@@ -52,4 +52,4 @@ HPGram is an unofficial Android client fork based on the Telegram Android source
 
 ## Current status
 
-Repository bootstrap is in progress. The `hpgram/development` branch contains the roadmap, HPGram display-name strings, local-only Telegram API credential wiring, and a guide for local Firebase/signing configuration. Upstream Telegram API credentials and upstream-only SafetyNet, Google OAuth, Huawei store, passkey, and FPNV settings have been cleared/disabled in `BuildVars`. The base Android application ID is now `com.hypoamir.hpgram`; debug and standalone variants append their existing suffixes. The identifier change has not yet been validated by a local Android build. No APK has been built and no theme UI has been implemented yet.
+Repository bootstrap is in progress. The `hpgram/development` branch contains HPGram display-name strings, the `com.hypoamir.hpgram` application ID, local-only API credential wiring, and setup documentation. Upstream-only SafetyNet, Google OAuth, Huawei store, passkey, and FPNV settings have been cleared/disabled in `BuildVars`; the upstream Telegram Firebase configuration was removed and Google Services processing is now limited to an optional app-module configuration. A GitHub Actions workflow now attempts a debug compile on pushes to this branch and can upload an APK when API secrets are configured. The first workflow run failed before any build job was reported; a workflow correction has been committed, but a successful rerun/build is not yet confirmed. No verified APK exists and no custom theme UI has been implemented yet.
