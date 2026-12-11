@@ -10,6 +10,7 @@ PLUGIN_API_VERSION = 1
 _loaded_plugins = {}
 _hooks = {}
 _active_plugin_id = None
+_active_permissions = set()
 _EVENT_PATTERN = re.compile(r"^[a-z][a-z0-9_.-]{0,63}$")
 
 
@@ -17,11 +18,24 @@ def runtime_info():
     return "HypoGram Python runtime " + RUNTIME_VERSION + " (Plugin API " + str(PLUGIN_API_VERSION) + ")"
 
 
+def _required_permission(event_name):
+    if event_name in ('app.initialized', 'plugins.restored'):
+        return 'events.app'
+    if event_name.startswith('screen.'):
+        return 'events.screen'
+    if event_name.startswith('chat.'):
+        return 'events.chat'
+    return 'events.custom'
+
+
 def register_hook(event_name, callback):
     if _active_plugin_id is None:
         raise RuntimeError("Hooks may only be registered while a plugin lifecycle callback is running")
     if not isinstance(event_name, str) or not _EVENT_PATTERN.match(event_name):
         raise ValueError("Invalid HypoGram event name")
+    required = _required_permission(event_name)
+    if required not in _active_permissions:
+        raise PermissionError("Plugin has not been granted: " + required)
     if not callable(callback):
         raise TypeError("Hook callback must be callable")
     _hooks.setdefault(event_name, []).append((_active_plugin_id, callback))
@@ -39,8 +53,8 @@ def unregister_hook(event_name, callback):
         _hooks.pop(event_name, None)
 
 
-def load_plugin(plugin_id, plugin_directory, entrypoint):
-    global _active_plugin_id
+def load_plugin(plugin_id, plugin_directory, entrypoint, granted_permissions=None):
+    global _active_plugin_id, _active_permissions
     if plugin_id in _loaded_plugins:
         return "already_loaded"
     root = os.path.realpath(plugin_directory)
@@ -57,6 +71,7 @@ def load_plugin(plugin_id, plugin_directory, entrypoint):
     sys.modules[module_name] = module
     try:
         _active_plugin_id = plugin_id
+        _active_permissions = set(granted_permissions or [])
         spec.loader.exec_module(module)
         plugin_class = getattr(module, "Plugin", None)
         if plugin_class is None:
@@ -65,7 +80,7 @@ def load_plugin(plugin_id, plugin_directory, entrypoint):
         callback = getattr(instance, "on_load", None)
         if callable(callback):
             callback()
-        _loaded_plugins[plugin_id] = (module_name, module, instance, root)
+        _loaded_plugins[plugin_id] = (module_name, module, instance, root, set(_active_permissions))
         return "loaded"
     except Exception:
         _hooks_cleanup(plugin_id)
@@ -75,6 +90,7 @@ def load_plugin(plugin_id, plugin_directory, entrypoint):
         raise
     finally:
         _active_plugin_id = None
+        _active_permissions = set()
 
 
 def _hooks_cleanup(plugin_id):
@@ -89,7 +105,7 @@ def unload_plugin(plugin_id):
     loaded = _loaded_plugins.pop(plugin_id, None)
     if loaded is None:
         return "not_loaded"
-    module_name, module, instance, root = loaded
+    module_name, module, instance, root, _ = loaded
     try:
         _active_plugin_id = plugin_id
         callback = getattr(instance, "on_unload", None)
@@ -110,7 +126,9 @@ def unload_plugin(plugin_id):
 def dispatch_event(event_name, payload):
     """Send an event to enabled plugin instances; callback errors stay isolated."""
     errors = []
-    for plugin_id, (_, _, instance, _) in list(_loaded_plugins.items()):
+    for plugin_id, (_, _, instance, _, permissions) in list(_loaded_plugins.items()):
+        if _required_permission(event_name) not in permissions:
+            continue
         callback = getattr(instance, "on_event", None)
         if callable(callback):
             try:
