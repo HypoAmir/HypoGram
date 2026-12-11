@@ -62,6 +62,26 @@ public class HypoGramThemesActivity extends BaseFragment {
         return fragmentView;
     }
 
+
+    private int[] getPreviewColors(String themeId) {
+        if (HypoGramThemeManager.CYBERPUNK.equals(themeId)) {
+            return new int[] {0xff281238, 0xff150d22};
+        } else if (HypoGramThemeManager.ROYAL.equals(themeId)) {
+            return new int[] {0xff302642, 0xff19142a};
+        } else if (HypoGramThemeManager.PURE_LIGHT.equals(themeId)) {
+            return new int[] {0xffffffff, 0xffe9eef4};
+        } else if (HypoGramThemeManager.AURORA.equals(themeId)) {
+            return new int[] {0xff20394a, 0xff111f32};
+        } else if (HypoGramThemeManager.MINIMAL_DARK.equals(themeId)) {
+            return new int[] {0xff303030, 0xff1b1b1b};
+        }
+        return new int[] {0xff263a49, 0xff172431};
+    }
+
+    private int withAlpha(int color, int alpha) {
+        return (color & 0x00ffffff) | (alpha << 24);
+    }
+
     private void rebuildThemeCards(Context context) {
         if (themesContainer == null) {
             return;
@@ -77,7 +97,7 @@ public class HypoGramThemesActivity extends BaseFragment {
             card.setGravity(Gravity.CENTER_VERTICAL);
             card.setPadding(dp(16), dp(14), dp(16), dp(14));
             GradientDrawable background;
-            boolean liquidGlass = HypoGramThemeManager.LIQUID_GLASS.equals(selected);
+            boolean liquidGlass = HypoGramThemeManager.LIQUID_GLASS.equals(option.id);
             if (liquidGlass) {
                 int[] glassColors = active
                         ? new int[] {0xe6335263, 0xc91b2b39, 0xb8172632}
@@ -89,12 +109,14 @@ public class HypoGramThemesActivity extends BaseFragment {
                         ? 0xcc83dce8 : 0x665f8496);
                 card.setElevation(dp(active ? 7 : 3));
             } else {
-                background = new GradientDrawable();
-                background.setColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+                int[] previewColors = getPreviewColors(option.id);
+                background = new GradientDrawable(
+                        GradientDrawable.Orientation.TOP_BOTTOM, previewColors);
                 background.setCornerRadius(dp(16));
-                background.setStroke(dp(active ? 2 : 1), Theme.getColor(
-                        active ? Theme.key_featuredStickers_addButton : Theme.key_divider));
-                card.setElevation(dp(active ? 3 : 1));
+                background.setStroke(dp(active ? 2 : 1), active
+                        ? Theme.getColor(Theme.key_featuredStickers_addButton)
+                        : withAlpha(previewColors[previewColors.length - 1], 0x66));
+                card.setElevation(dp(active ? 4 : 2));
             }
             card.setBackground(background);
             card.setClickable(true);
