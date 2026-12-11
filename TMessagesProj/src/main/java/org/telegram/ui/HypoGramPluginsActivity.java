@@ -439,7 +439,7 @@ public class HypoGramPluginsActivity extends BaseFragment {
             try {
                 HypoGramPluginManager.PluginInfo plugin =
                         HypoGramPluginRepositoryManager.downloadAndInstall(context, url, sha256);
-                message = "Installed " + plugin.name + ". It remains disabled.";
+                message = plugin.isEnabled(context) ? "Updated and reloaded " + plugin.name + "." : "Installed " + plugin.name + " (disabled).";
             } catch (Exception e) {
                 message = "Download failed: " + e.getMessage();
             }
