@@ -35,6 +35,12 @@ public final class HypoGramPythonRuntime {
         return runtime.callAttr("runtime_info").toJava(String.class);
     }
 
+    public static synchronized String inspectLegacyPlugin(Context context, String source) {
+        start(context);
+        PyObject runtime = Python.getInstance().getModule("hypogram_runtime");
+        return runtime.callAttr("inspect_legacy_plugin", source).toJava(String.class);
+    }
+
     public static synchronized void loadPlugin(Context context, HypoGramPluginManager.PluginInfo plugin) {
         start(context);
         Python.getInstance().getModule("hypogram_runtime")
