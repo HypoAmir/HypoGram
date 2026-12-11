@@ -76,11 +76,26 @@ public class HypoGramThemesActivity extends BaseFragment {
             card.setOrientation(LinearLayout.VERTICAL);
             card.setGravity(Gravity.CENTER_VERTICAL);
             card.setPadding(dp(16), dp(14), dp(16), dp(14));
-            GradientDrawable background = new GradientDrawable();
-            background.setColor(Theme.getColor(Theme.key_windowBackgroundWhite));
-            background.setCornerRadius(dp(16));
-            background.setStroke(dp(active ? 2 : 1), Theme.getColor(
-                    active ? Theme.key_featuredStickers_addButton : Theme.key_divider));
+            GradientDrawable background;
+            boolean liquidGlass = HypoGramThemeManager.LIQUID_GLASS.equals(selected);
+            if (liquidGlass) {
+                int[] glassColors = active
+                        ? new int[] {0xe6335263, 0xc91b2b39, 0xb8172632}
+                        : new int[] {0xb82b4050, 0x9e1b2b38, 0x8815222d};
+                background = new GradientDrawable(
+                        GradientDrawable.Orientation.TOP_BOTTOM, glassColors);
+                background.setCornerRadius(dp(18));
+                background.setStroke(dp(active ? 1.5f : 1), active
+                        ? 0xcc83dce8 : 0x665f8496);
+                card.setElevation(dp(active ? 7 : 3));
+            } else {
+                background = new GradientDrawable();
+                background.setColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+                background.setCornerRadius(dp(16));
+                background.setStroke(dp(active ? 2 : 1), Theme.getColor(
+                        active ? Theme.key_featuredStickers_addButton : Theme.key_divider));
+                card.setElevation(dp(active ? 3 : 1));
+            }
             card.setBackground(background);
             card.setClickable(true);
             card.setFocusable(true);
