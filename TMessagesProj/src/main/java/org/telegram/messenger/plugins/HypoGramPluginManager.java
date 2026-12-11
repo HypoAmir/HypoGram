@@ -286,8 +286,10 @@ public final class HypoGramPluginManager {
             }
             for (int i = 0; i < array.length(); i++) {
                 String permission = array.optString(i, "");
-                if (!permission.matches("[a-z][a-z0-9_.-]{0,63}")) {
-                    throw new IOException("Invalid plugin permission");
+                if (!permission.matches("[a-z][a-z0-9_.-]{0,63}")
+                        || !("events.app".equals(permission) || "events.screen".equals(permission)
+                        || "events.chat".equals(permission) || "events.custom".equals(permission))) {
+                    throw new IOException("Unknown or unsupported plugin permission: " + permission);
                 }
                 permissions.add(permission);
             }
