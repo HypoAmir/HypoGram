@@ -38,7 +38,8 @@ public final class HypoGramPythonRuntime {
     public static synchronized void loadPlugin(Context context, HypoGramPluginManager.PluginInfo plugin) {
         start(context);
         Python.getInstance().getModule("hypogram_runtime")
-                .callAttr("load_plugin", plugin.id, plugin.directory.getAbsolutePath(), plugin.entrypoint);
+                .callAttr("load_plugin", plugin.id, plugin.directory.getAbsolutePath(), plugin.entrypoint,
+                        HypoGramPluginManager.getGrantedPermissions(context, plugin.id));
     }
 
     public static synchronized void dispatchEvent(String eventName, String payload) {
