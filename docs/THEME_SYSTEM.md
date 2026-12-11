@@ -75,9 +75,9 @@ Do not start a full UI rewrite before the existing build is reproducible and the
 ## Implementation status
 
 - [x] Stable IDs and a persistent per-installation selection registry are implemented in `HypoGramThemeManager`.
-- [ ] Connect the registry to a visible theme picker in Settings.
+- [x] Connect the registry to a visible six-option theme picker in Settings.
 - [ ] Apply each theme's design tokens to the app surfaces and components.
 - [ ] Implement distinct screen layouts and navigation providers.
 - [ ] Add visual regression and performance checks.
 
-The registry is deliberately independent of Telegram account/network state. At this stage it stores and validates the selected theme ID; it does not yet change the rendered UI. Do not describe the six themes as fully implemented until the remaining items are complete.
+The registry and Settings picker are deliberately independent of Telegram account/network state. The picker stores and displays the selected theme ID. The selection is not yet applied to the app's rendered screens; do not describe the six themes as fully implemented until the remaining items are complete.
