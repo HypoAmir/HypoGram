@@ -249,6 +249,10 @@ public class HypoGramPluginsActivity extends BaseFragment {
         if (enabled && !HypoGramPluginManager.arePermissionsGranted(context, plugin)) {
             String[] permissions = plugin.permissions.toArray(new String[0]);
             boolean[] selected = new boolean[permissions.length];
+            List<String> previouslyGranted = HypoGramPluginManager.getGrantedPermissions(context, plugin.id);
+            for (int i = 0; i < permissions.length; i++) {
+                selected[i] = previouslyGranted.contains(permissions[i]);
+            }
             new AlertDialog.Builder(context)
                     .setTitle("Plugin permissions")
                     .setMessage("Choose which capabilities this plugin may use. Unselected capabilities will be blocked by the SDK.")
