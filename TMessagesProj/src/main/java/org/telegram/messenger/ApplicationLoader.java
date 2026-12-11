@@ -9,6 +9,7 @@
 package org.telegram.messenger;
 
 import org.telegram.messenger.simbinding.SimBindController;
+import org.telegram.messenger.plugins.HypoGramPluginManager;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.Application;
@@ -277,6 +278,8 @@ public class ApplicationLoader extends Application {
             DownloadController.getInstance(a);
         }
         BillingController.getInstance().startConnection();
+        // Restore only plugins the user explicitly enabled; never initialize Python for an empty plugin set.
+        Utilities.globalQueue.postRunnable(() -> HypoGramPluginManager.loadEnabledPlugins(applicationContext));
         // HTML widgets: the isolated engine's process up front, after the app's own start, so that a widget's first
         // frame does not wait for it.
         AndroidUtilities.runOnUIThread(() -> Utilities.globalQueue.postRunnable(() -> {
