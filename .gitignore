@@ -16,6 +16,5 @@ TMessagesProj_AppHuawei/afat/
 TMessagesProj/jni/ffmpeg/build_android
 
 # Local HPGram credentials and service configuration
-local.properties
 google-services.json
 TMessagesProj/google-services.json
