@@ -34,6 +34,7 @@ public final class HypoGramPluginManager {
     public static final int PLUGIN_API_VERSION = 1;
     private static final String PREFS = "hypogram_plugins";
     private static final String KEY_ENABLED = "enabled_";
+    private static final String KEY_SAFE_MODE = "safe_mode";
     private static final Pattern ID_PATTERN = Pattern.compile("[a-z0-9][a-z0-9_-]{1,63}");
     private static final int MAX_FILES = 256;
     private static final long MAX_TOTAL_BYTES = 20L * 1024L * 1024L;
@@ -44,7 +45,11 @@ public final class HypoGramPluginManager {
 
     /** Load plugins explicitly enabled by the user after Telegram finishes initialization. */
     public static void loadEnabledPlugins(Context context) {
-        if (context == null) {
+        loadEnabledPluginsInternal(context, true);
+    }
+
+    private static void loadEnabledPluginsInternal(Context context, boolean startup) {
+        if (context == null || isSafeMode(context)) {
             return;
         }
         boolean anyLoaded = false;
@@ -61,7 +66,30 @@ public final class HypoGramPluginManager {
             }
         }
         if (anyLoaded) {
-            HypoGramHookManager.dispatchEvent("app.initialized", "{}");
+            HypoGramHookManager.dispatchEvent(startup ? "app.initialized" : "plugins.restored", "{}");
+        }
+    }
+
+    public static boolean isSafeMode(Context context) {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_SAFE_MODE, false);
+    }
+
+    /** Safe mode unloads active plugins immediately but preserves their enabled preferences. */
+    public static void setSafeMode(Context context, boolean enabled) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit().putBoolean(KEY_SAFE_MODE, enabled).apply();
+        if (enabled) {
+            for (PluginInfo plugin : getInstalled(context)) {
+                if (plugin.isEnabled(context)) {
+                    try {
+                        HypoGramPythonRuntime.unloadPlugin(context, plugin.id);
+                    } catch (Exception error) {
+                        org.telegram.messenger.FileLog.e(error);
+                    }
+                }
+            }
+        } else {
+            loadEnabledPluginsInternal(context, false);
         }
     }
 
