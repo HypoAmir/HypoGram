@@ -202,39 +202,192 @@ public class HypoGramPluginsActivity extends BaseFragment {
     }
 
     private void togglePlugin(Context context, HypoGramPluginManager.PluginInfo plugin, Switch control, boolean enabled) {
-        // Rebuild the listener through the same guarded lifecycle path after a failed toggle.
-        control.setOnCheckedChangeListener((button, checked) -> {
-            if (busy) {
-                return;
-            }
-            busy = true;
-            control.setEnabled(false);
-            new Thread(() -> {
-                Exception failure = null;
-                try {
-                    if (checked) {
-                        HypoGramPythonRuntime.loadPlugin(context, plugin);
-                    } else {
-                        HypoGramPythonRuntime.unloadPlugin(context, plugin.id);
-                    }
-                    HypoGramPluginManager.setEnabled(context, plugin.id, checked);
-                } catch (Exception e) {
-                    failure = e;
+        if (busy) {
+            return;
+        }
+        busy = true;
+        control.setEnabled(false);
+        new Thread(() -> {
+            Exception failure = null;
+            try {
+                if (enabled) {
+                    HypoGramPythonRuntime.loadPlugin(context, plugin);
+                } else {
+                    HypoGramPythonRuntime.unloadPlugin(context, plugin.id);
                 }
-                Exception result = failure;
-                AndroidUtilities.runOnUIThread(() -> {
-                    busy = false;
-                    if (result != null) {
-                        control.setOnCheckedChangeListener(null);
-                        control.setChecked(!checked);
-                        togglePlugin(context, plugin, control, !checked);
-                        Toast.makeText(context, "Plugin action failed: " + result.getMessage(), Toast.LENGTH_LONG).show();
+                HypoGramPluginManager.setEnabled(context, plugin.id, enabled);
+            } catch (Exception e) {
+                failure = e;
+            }
+            Exception result = failure;
+            AndroidUtilities.runOnUIThread(() -> {
+                busy = false;
+                if (result != null) {
+                    control.setOnCheckedChangeListener(null);
+                    control.setChecked(!enabled);
+                    control.setOnCheckedChangeListener((button, checked) -> togglePlugin(context, plugin, control, checked));
+                    control.setEnabled(true);
+                    Toast.makeText(context, "Plugin action failed: " + result.getMessage(), Toast.LENGTH_LONG).show();
+                } else {
+                    rebuild(context);
+                    Toast.makeText(context, enabled ? "Plugin enabled" : "Plugin disabled", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }, "HypoGramPluginLifecycle").start();
+    }
+
+    private void showAddRepositoryDialog(Context context) {
+        EditText input = new EditText(context);
+        input.setSingleLine(true);
+        input.setTextSize(14);
+        input.setHint("https://raw.githubusercontent.com/user/repo/main/hypogram-plugins.json");
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        new AlertDialog.Builder(context)
+                .setTitle("Add plugin repository")
+                .setMessage("Add an HTTPS catalog URL. GitHub repositories should provide a raw hypogram-plugins.json file.")
+                .setView(input)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Add", (dialog, which) -> {
+                    String url = input.getText().toString().trim();
+                    new Thread(() -> {
+                        String error = null;
+                        try {
+                            HypoGramPluginRepositoryManager.addRepository(context, url);
+                        } catch (Exception e) {
+                            error = e.getMessage();
+                        }
+                        String result = error;
+                        AndroidUtilities.runOnUIThread(() -> {
+                            if (result != null) {
+                                Toast.makeText(context, "Repository error: " + result, Toast.LENGTH_LONG).show();
+                            } else {
+                                Toast.makeText(context, "Repository saved", Toast.LENGTH_SHORT).show();
+                                showSavedRepositories(context);
+                            }
+                        });
+                    }, "HypoGramRepository").start();
+                }).show();
+    }
+
+    private void showSavedRepositories(Context context) {
+        List<String> repositories = HypoGramPluginRepositoryManager.getRepositories(context);
+        List<String> options = new java.util.ArrayList<>(repositories);
+        options.add("＋ Add repository");
+        if (options.size() == 1) {
+            showAddRepositoryDialog(context);
+            return;
+        }
+        String[] labels = options.toArray(new String[0]);
+        new AlertDialog.Builder(context)
+                .setTitle("Plugin repositories")
+                .setItems(labels, (dialog, which) -> {
+                    if (which == labels.length - 1) {
+                        showAddRepositoryDialog(context);
                     } else {
-                        rebuild(context);
+                        fetchRepository(context, repositories.get(which));
                     }
-                });
-            }, "HypoGramPluginLifecycle").start();
-        });
+                })
+                .setNegativeButton("Close", null)
+                .setNeutralButton("Remove repository", (dialog, which) -> showRemoveRepositoryDialog(context, repositories))
+                .show();
+    }
+
+    private void showRemoveRepositoryDialog(Context context, List<String> repositories) {
+        if (repositories.isEmpty()) {
+            return;
+        }
+        String[] labels = repositories.toArray(new String[0]);
+        new AlertDialog.Builder(context)
+                .setTitle("Remove repository")
+                .setItems(labels, (dialog, which) -> {
+                    HypoGramPluginRepositoryManager.removeRepository(context, repositories.get(which));
+                    Toast.makeText(context, "Repository removed", Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void fetchRepository(Context context, String url) {
+        Toast.makeText(context, "Loading plugin catalog…", Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            List<HypoGramPluginRepositoryManager.Candidate> candidates = null;
+            String error = null;
+            try {
+                candidates = HypoGramPluginRepositoryManager.fetchCatalog(url);
+            } catch (Exception e) {
+                error = e.getMessage();
+            }
+            List<HypoGramPluginRepositoryManager.Candidate> result = candidates;
+            String failure = error;
+            AndroidUtilities.runOnUIThread(() -> {
+                if (failure != null) {
+                    Toast.makeText(context, "Catalog error: " + failure, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                if (result == null || result.isEmpty()) {
+                    Toast.makeText(context, "This repository has no plugins", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                String[] labels = new String[result.size()];
+                for (int i = 0; i < result.size(); i++) {
+                    HypoGramPluginRepositoryManager.Candidate item = result.get(i);
+                    labels[i] = item.name + "  ·  " + item.version + "  ·  API " + item.apiVersion;
+                }
+                new AlertDialog.Builder(context)
+                        .setTitle("Available plugins")
+                        .setItems(labels, (dialog, which) -> confirmRemoteInstall(context, result.get(which)))
+                        .setNegativeButton("Close", null)
+                        .show();
+            });
+        }, "HypoGramCatalog").start();
+    }
+
+    private void confirmRemoteInstall(Context context, HypoGramPluginRepositoryManager.Candidate candidate) {
+        if (candidate.apiVersion != HypoGramPluginManager.PLUGIN_API_VERSION) {
+            Toast.makeText(context, "This plugin requires an incompatible HypoGram API", Toast.LENGTH_LONG).show();
+            return;
+        }
+        new AlertDialog.Builder(context)
+                .setTitle("Install " + candidate.name + "?")
+                .setMessage("Version " + candidate.version + "\nSHA-256 will be checked against the catalog. This does not prove who published the code. The plugin will remain disabled after installation.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Install", (dialog, which) -> installRemote(context, candidate.downloadUrl, candidate.sha256))
+                .show();
+    }
+
+    private void installRemote(Context context, String url, String sha256) {
+        Toast.makeText(context, "Downloading plugin…", Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            String message;
+            try {
+                HypoGramPluginManager.PluginInfo plugin =
+                        HypoGramPluginRepositoryManager.downloadAndInstall(context, url, sha256);
+                message = "Installed " + plugin.name + ". It remains disabled.";
+            } catch (Exception e) {
+                message = "Download failed: " + e.getMessage();
+            }
+            String result = message;
+            AndroidUtilities.runOnUIThread(() -> {
+                rebuild(context);
+                Toast.makeText(context, result, Toast.LENGTH_LONG).show();
+            });
+        }, "HypoGramPluginDownload").start();
+    }
+
+    private void showDirectUrlDialog(Context context) {
+        EditText input = new EditText(context);
+        input.setSingleLine(true);
+        input.setTextSize(14);
+        input.setHint("https://example.com/plugin.zip");
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        new AlertDialog.Builder(context)
+                .setTitle("Install from HTTPS link")
+                .setMessage("Use a direct ZIP URL. Telegram channel files can also be downloaded first and imported from ZIP. Direct links are not publisher-verified.")
+                .setView(input)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Download", (dialog, which) ->
+                        installRemote(context, input.getText().toString().trim(), ""))
+                .show();
     }
 
     private TextView makeButton(Context context, String text) {
