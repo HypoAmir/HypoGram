@@ -107,6 +107,17 @@ public final class HypoGramPluginRepositoryManager {
     public static HypoGramPluginManager.PluginInfo downloadAndInstall(Context context,
                                                                        String downloadUrl,
                                                                        String expectedSha256) throws Exception {
+        return downloadAndInstallInternal(context, downloadUrl, expectedSha256, null);
+    }
+
+    public static HypoGramPluginManager.PluginInfo downloadAndInstall(Context context, Candidate candidate) throws Exception {
+        return downloadAndInstallInternal(context, candidate.downloadUrl, candidate.sha256, candidate);
+    }
+
+    private static HypoGramPluginManager.PluginInfo downloadAndInstallInternal(Context context,
+                                                                                 String downloadUrl,
+                                                                                 String expectedSha256,
+                                                                                 Candidate expected) throws Exception {
         String safeUrl = validateHttpsUrl(downloadUrl);
         String expected = expectedSha256 == null ? "" : expectedSha256.toLowerCase(Locale.US);
         if (!expected.isEmpty() && !expected.matches("[a-f0-9]{64}")) {
@@ -135,12 +146,42 @@ public final class HypoGramPluginRepositoryManager {
                     actual.getBytes(java.nio.charset.StandardCharsets.US_ASCII))) {
                 throw new SecurityException("Plugin package SHA-256 does not match the catalog");
             }
+            if (expected != null) {
+                validateArchiveManifest(temporary, expected);
+            }
             try (InputStream input = new FileInputStream(temporary)) {
                 return HypoGramPluginManager.install(context, input);
             }
         } finally {
             //noinspection ResultOfMethodCallIgnored
             temporary.delete();
+        }
+    }
+
+
+    private static void validateArchiveManifest(File archive, Candidate expected) throws Exception {
+        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(archive)) {
+            java.util.zip.ZipEntry entry = zip.getEntry(HypoGramPluginManager.MANIFEST_FILE);
+            if (entry == null || entry.getSize() > 64 * 1024) {
+                throw new IllegalArgumentException("Package manifest is missing or too large");
+            }
+            try (InputStream input = zip.getInputStream(entry);
+                 ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+                byte[] buffer = new byte[4096];
+                int count;
+                while ((count = input.read(buffer)) != -1) {
+                    if (output.size() + count > 64 * 1024) {
+                        throw new IllegalArgumentException("Package manifest is too large");
+                    }
+                    output.write(buffer, 0, count);
+                }
+                JSONObject manifest = new JSONObject(new String(output.toByteArray(), java.nio.charset.StandardCharsets.UTF_8));
+                if (!expected.id.equals(manifest.optString("id"))
+                        || !expected.version.equals(manifest.optString("version"))
+                        || expected.apiVersion != manifest.optInt("api_version", -1)) {
+                    throw new SecurityException("Downloaded package does not match the catalog entry");
+                }
+            }
         }
     }
 
