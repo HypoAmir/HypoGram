@@ -45,10 +45,10 @@ class PluginRuntimeTests(unittest.TestCase):
     def test_exteragram_base_plugin_lifecycle_adapter(self):
         with open(self.entry, "w", encoding="utf-8") as file:
             file.write(
-                "from base_plugin import BasePlugin\\n"
-                "class LegacyStylePlugin(BasePlugin):\\n"
-                "    def on_plugin_load(self):\\n"
-                "        self.loaded = True\\n"
+                "from base_plugin import BasePlugin\n"
+                "class LegacyStylePlugin(BasePlugin):\n"
+                "    def on_plugin_load(self):\n"
+                "        self.loaded = True\n"
             )
         self.assertEqual(runtime.load_plugin("legacy_plugin", self.root, "plugin.py", []), "loaded")
         instance = runtime._loaded_plugins["legacy_plugin"][2]
@@ -57,10 +57,10 @@ class PluginRuntimeTests(unittest.TestCase):
     def test_hook_requires_explicit_capability(self):
         with open(self.entry, "w", encoding="utf-8") as file:
             file.write(
-                "from hypogram_sdk import BasePlugin, register_hook\\n"
-                "class Plugin(BasePlugin):\\n"
-                "    def on_load(self):\\n"
-                "        register_hook('app.initialized', lambda payload: None)\\n"
+                "from hypogram_sdk import BasePlugin, register_hook\n"
+                "class Plugin(BasePlugin):\n"
+                "    def on_load(self):\n"
+                "        register_hook('app.initialized', lambda payload: None)\n"
             )
         with self.assertRaises(PermissionError):
             runtime.load_plugin("denied_plugin", self.root, "plugin.py", [])
@@ -69,10 +69,10 @@ class PluginRuntimeTests(unittest.TestCase):
         archive = os.path.join(self.root, "package.zip")
         with zipfile.ZipFile(archive, "w") as package:
             package.writestr("plugin.py",
-                "from hypogram_sdk import BasePlugin\\n"
-                "class Plugin(BasePlugin):\\n"
-                "    def on_load(self):\\n"
-                "        self.loaded = True\\n")
+                "from hypogram_sdk import BasePlugin\n"
+                "class Plugin(BasePlugin):\n"
+                "    def on_load(self):\n"
+                "        self.loaded = True\n")
         self.assertEqual(runtime.load_plugin_archive("zip_plugin", archive, "plugin.py", []), "loaded")
         self.assertTrue(runtime._loaded_plugins["zip_plugin"][2].loaded)
 
