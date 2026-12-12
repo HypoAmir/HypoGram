@@ -59,7 +59,7 @@ jobs:
         run: ./gradlew :TMessagesProj_App:assembleAfatDebug --no-daemon --stacktrace
 
       - name: Upload debug APK (only when API credentials are configured)
-        if: ${{ env.HPGRAM_API_ID != '' && env.HPGRAM_API_HASH != '' }}
+        if: ${{ env.HYPOGRAM_API_ID != '' && env.HYPOGRAM_API_HASH != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: HPGram-Android-debug
