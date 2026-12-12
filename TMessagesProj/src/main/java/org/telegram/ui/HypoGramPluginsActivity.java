@@ -579,7 +579,8 @@ public class HypoGramPluginsActivity extends BaseFragment {
             }
         } catch (Exception ignored) {
         }
-        final boolean isPythonFile = displayName.toLowerCase(java.util.Locale.US).endsWith(".py");
+        final boolean isPythonFile = displayName != null
+                && displayName.toLowerCase(java.util.Locale.US).endsWith(".py");
         new Thread(() -> {
             String resultMessage;
             try (InputStream input = context.getContentResolver().openInputStream(uri)) {
