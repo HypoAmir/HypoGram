@@ -63,6 +63,7 @@ public final class HypoGramPluginShareReceiver extends Activity {
             }
         } catch (Exception ignored) {
         }
-        return uri.getLastPathSegment() == null ? "plugin.zip" : uri.getLastPathSegment();
+        String segment = uri.getLastPathSegment();
+        return segment == null || segment.trim().isEmpty() ? "plugin.zip" : segment;
     }
 }
