@@ -8976,7 +8976,8 @@ public class Theme {
                 || key == key_chat_outAudioDurationText || key == key_chat_inFileInfoText || key == key_chat_outFileInfoText) return muted;
         if (key == key_chat_inReplyLine || key == key_chat_outReplyLine || key == key_chat_inPreviewLine
                 || key == key_chat_outPreviewLine || key == key_chat_inDivider || key == key_chat_outDivider) return divider;
-        // Exhaustive fallback coverage for the remaining registered Telegram color tokens.        if (
+        // Exhaustive fallback coverage for the remaining registered Telegram color tokens.
+        if (
                 key == key_avatar_backgroundInProfileBlue || key == key_avatar_subtitleInProfileBlue || key == key_chat_inBubbleSelectedOverlay || key == key_chat_compact_inWaveformBackground || key == key_chat_inBubbleSelected || key == key_chat_inQuote || key == key_chat_inContactNameText ||
                 key == key_chat_inContactPhoneText || key == key_chat_inContactPhoneSelectedText || key == key_chat_inFileProgress || key == key_chat_inFileProgressSelected || key == key_chat_inFileNameText || key == key_chat_inFileInfoSelectedText || key == key_chat_inFileBackgroundSelected ||
                 key == key_chat_inLocationIcon || key == key_chat_inContactIcon || key == key_chat_messagePanelCancelInlineBot || key == key_chat_inBubbleLocationPlaceholder || key == key_voipgroup_inviteMembersBackground || key == key_voipgroup_windowBackgroundWhiteInputField || key == key_voipgroup_windowBackgroundWhiteInputFieldActivated ||
