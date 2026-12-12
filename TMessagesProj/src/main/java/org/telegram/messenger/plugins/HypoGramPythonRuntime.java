@@ -47,11 +47,25 @@ public final class HypoGramPythonRuntime {
             synchronized (LOCK) {
                 sandbox = null;
                 binding = false;
+                if (connectionLatch != null) {
+                    connectionLatch.countDown();
+                }
             }
         }
 
         @Override
         public void onBindingDied(ComponentName name) {
+            synchronized (LOCK) {
+                sandbox = null;
+                binding = false;
+                if (connectionLatch != null) {
+                    connectionLatch.countDown();
+                }
+            }
+        }
+
+        @Override
+        public void onNullBinding(ComponentName name) {
             synchronized (LOCK) {
                 sandbox = null;
                 binding = false;
