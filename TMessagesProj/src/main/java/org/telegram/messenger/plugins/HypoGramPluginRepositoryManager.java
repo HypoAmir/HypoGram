@@ -10,6 +10,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.FilterInputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -299,7 +301,22 @@ public final class HypoGramPluginRepositoryManager {
             connection.setRequestProperty("Accept", "application/zip, application/json, */*");
             int status = connection.getResponseCode();
             if (status >= 200 && status < 300) {
-                return connection.getInputStream();
+                try {
+                    InputStream stream = connection.getInputStream();
+                    return new FilterInputStream(stream) {
+                        @Override
+                        public void close() throws IOException {
+                            try {
+                                super.close();
+                            } finally {
+                                connection.disconnect();
+                            }
+                        }
+                    };
+                } catch (Exception error) {
+                    connection.disconnect();
+                    throw error;
+                }
             }
             if (status >= 300 && status < 400) {
                 String location = connection.getHeaderField("Location");
