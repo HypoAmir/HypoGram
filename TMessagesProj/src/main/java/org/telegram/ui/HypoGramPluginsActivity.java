@@ -230,18 +230,32 @@ public class HypoGramPluginsActivity extends BaseFragment {
                 .setMessage("The plugin files and its enabled state will be deleted.")
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Remove", (dialog, which) -> {
-                    try {
-                        if (plugin.isEnabled(context)) {
-                            HypoGramPythonRuntime.unloadPlugin(context, plugin.id);
-                        }
-                        if (HypoGramPluginManager.remove(context, plugin.id)) {
-                            rebuild(context);
-                        } else {
-                            Toast.makeText(context, "Could not remove plugin files", Toast.LENGTH_LONG).show();
-                        }
-                    } catch (Exception e) {
-                        Toast.makeText(context, "Could not unload plugin: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    if (busy) {
+                        return;
                     }
+                    busy = true;
+                    new Thread(() -> {
+                        String failure = null;
+                        try {
+                            if (plugin.isEnabled(context)) {
+                                HypoGramPythonRuntime.unloadPlugin(context, plugin.id);
+                            }
+                            if (!HypoGramPluginManager.remove(context, plugin.id)) {
+                                failure = "Could not remove plugin files";
+                            }
+                        } catch (Exception error) {
+                            failure = "Could not unload plugin: " + error.getMessage();
+                        }
+                        String result = failure;
+                        AndroidUtilities.runOnUIThread(() -> {
+                            busy = false;
+                            if (result == null) {
+                                rebuild(context);
+                            } else {
+                                Toast.makeText(context, result, Toast.LENGTH_LONG).show();
+                            }
+                        });
+                    }, "HypoGramPluginRemoval").start();
                 }).show());
     }
 
