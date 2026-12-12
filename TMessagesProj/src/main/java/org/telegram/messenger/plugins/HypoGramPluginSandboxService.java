@@ -65,8 +65,10 @@ public final class HypoGramPluginSandboxService extends Service {
             try {
                 retained = ParcelFileDescriptor.dup(archive.getFileDescriptor());
                 String archivePath = "/proc/self/fd/" + retained.getFd();
-                runtime().callAttr("load_plugin_archive", pluginId, archivePath, entrypoint,
-                        Arrays.asList(grantedPermissions == null ? new String[0] : grantedPermissions));
+                synchronized (runtimeLock) {
+                    runtime().callAttr("load_plugin_archive", pluginId, archivePath, entrypoint,
+                            Arrays.asList(grantedPermissions == null ? new String[0] : grantedPermissions));
+                }
                 archives.put(pluginId, retained);
             } catch (Exception error) {
                 if (retained != null) {
@@ -82,8 +84,10 @@ public final class HypoGramPluginSandboxService extends Service {
         @Override
         public synchronized void unloadPlugin(String pluginId) {
             try {
-                if (Python.isStarted()) {
-                    Python.getInstance().getModule("hypogram_runtime").callAttr("unload_plugin", pluginId);
+                synchronized (runtimeLock) {
+                    if (Python.isStarted()) {
+                        Python.getInstance().getModule("hypogram_runtime").callAttr("unload_plugin", pluginId);
+                    }
                 }
             } catch (Exception error) {
                 android.util.Log.e("HypoGramSandbox", "Plugin unload failed: " + pluginId, error);
