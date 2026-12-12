@@ -3,6 +3,8 @@ package org.telegram.messenger.plugins;
 import android.app.Service;
 import android.content.Intent;
 import android.os.IBinder;
+import android.os.Handler;
+import android.os.HandlerThread;
 import android.os.ParcelFileDescriptor;
 import android.os.RemoteException;
 
@@ -20,7 +22,18 @@ public final class HypoGramPluginSandboxService extends Service {
 
     private static final Pattern ID_PATTERN = Pattern.compile("[a-z0-9][a-z0-9_-]{1,63}");
     private final Map<String, ParcelFileDescriptor> archives = new HashMap<>();
+    private final Object runtimeLock = new Object();
+    private HandlerThread eventThread;
+    private Handler eventHandler;
     private boolean started;
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        eventThread = new HandlerThread("HypoGramPluginEvents");
+        eventThread.start();
+        eventHandler = new Handler(eventThread.getLooper());
+    }
 
     private synchronized void ensurePython() {
         if (!started && !Python.isStarted()) {
@@ -87,11 +100,20 @@ public final class HypoGramPluginSandboxService extends Service {
 
         @Override
         public void dispatchEvent(String eventName, String jsonPayload) {
-            try {
-                runtime().callAttr("dispatch_event", eventName, jsonPayload == null ? "{}" : jsonPayload);
-            } catch (Exception error) {
-                android.util.Log.e("HypoGramSandbox", "Plugin event dispatch failed: " + eventName, error);
+            if (eventHandler == null || eventName == null
+                    || !eventName.matches("[a-z][a-z0-9_.-]{0,63}")) {
+                return;
             }
+            String payload = jsonPayload == null ? "{}" : jsonPayload;
+            eventHandler.post(() -> {
+                synchronized (runtimeLock) {
+                    try {
+                        runtime().callAttr("dispatch_event", eventName, payload);
+                    } catch (Exception error) {
+                        android.util.Log.e("HypoGramSandbox", "Plugin event dispatch failed: " + eventName, error);
+                    }
+                }
+            });
         }
     };
 
@@ -107,6 +129,9 @@ public final class HypoGramPluginSandboxService extends Service {
                 binder.unloadPlugin(id);
             } catch (RemoteException ignored) {
             }
+        }
+        if (eventThread != null) {
+            eventThread.quitSafely();
         }
         super.onDestroy();
     }
